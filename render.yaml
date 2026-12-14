@@ -39,7 +39,7 @@ services:
     routes:
       - type: rewrite           # dashboard calls /api/... on its own domain; forward to the API
         source: /api/*
-        destination: https://hrms-api.onrender.com/api/*
+        destination: https://hrms-api-r5t6.onrender.com/api/*
       - type: rewrite           # React Router: every other path serves index.html
         source: /*
         destination: /index.html
