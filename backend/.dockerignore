@@ -1,0 +1,10 @@
+.venv
+__pycache__
+*.pyc
+*Zone.Identifier
+.env
+.face_models
+uploads
+import_output
+tests
+.pytest_cache

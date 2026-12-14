@@ -1,0 +1,29 @@
+# secrets and real data - never commit
+.env
+*.env
+backend/import_output/
+backups/
+hrms
+*.sql
+*.dump
+backend/uploads/
+backend/.face_models/
+*.docx
+_legacy/
+
+# build / tooling
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+frontend/dist/
+*Zone.Identifier
+.pytest_cache/
+
+# flutter
+hrms_app/build/
+hrms_app/.dart_tool/
+hrms_app/test/screens/out/
+hrms_app/test/screens/failures/
+# client-specific importer with a third-party passphrase - keep local
+backend/scripts/import_from_dpr.py

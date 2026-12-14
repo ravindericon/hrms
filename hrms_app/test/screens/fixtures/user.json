@@ -1,0 +1,1 @@
+{"id": "c8480691-dbd2-48ba-9b34-c5a80bb19f04", "name": "Demo Employee", "email": "staff@hrms.test", "role": "staff", "role_label": "Employee", "scope_level": "station", "capabilities": ["self.attendance"], "scope": {"global": false, "station_ids": ["49d0191f-a905-4677-9476-128cccac33b4"], "vendor_id": null}}

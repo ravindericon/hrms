@@ -1,0 +1,45 @@
+# Render Blueprint: New > Blueprint > pick this repo.
+databases:
+  - name: hrms-db
+    plan: basic-256mb
+    databaseName: hrms
+    user: hrms
+
+services:
+  - type: web
+    name: hrms-api
+    runtime: docker
+    rootDir: backend
+    plan: standard            # face model needs ~1.5 GB RAM; starter (512 MB) runs out of memory
+    healthCheckPath: /health
+    disk:                     # employee documents survive deploys
+      name: uploads
+      mountPath: /app/uploads
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: hrms-db, property: connectionString }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: BIOMETRIC_KEYS     # Fernet key; set once, never change (or face templates can't be decrypted)
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false             # e.g. https://hrms-dashboard.onrender.com
+      - key: SEED_DEMO
+        value: "true"
+      - key: UPLOAD_DIR
+        value: /app/uploads
+
+  - type: web
+    name: hrms-dashboard
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite           # dashboard calls /api/... on its own domain; forward to the API
+        source: /api/*
+        destination: https://hrms-api.onrender.com/api/*
+      - type: rewrite           # React Router: every other path serves index.html
+        source: /*
+        destination: /index.html
