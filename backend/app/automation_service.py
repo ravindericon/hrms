@@ -175,7 +175,24 @@ def job_compliance(db: Session, today: date) -> dict:
     return {"raised": raised, "cleared": cleared, "open": open_n}
 
 
-RUNNERS = {"roster": job_roster, "muster": job_muster, "compliance": job_compliance}
+# ---------------------------------------------------------------- demo top-up (SEED_DEMO deployments only)
+def job_demo_data(db: Session, today: date) -> dict:
+    """Keeps a demo deployment looking alive: realistic punches for the demo company up to yesterday.
+    Real punches always win (those days are skipped); never runs when SEED_DEMO is off."""
+    from scripts import seed_hr_demo
+    shifts = seed_hr_demo.ensure_shifts(db)
+    n = seed_hr_demo.backfill_attendance(db, shifts, keep_shifts=True)
+    db.commit()
+    return {"demo_punches": n}
+
+
+RUNNERS = {"roster": job_roster, "muster": job_muster, "compliance": job_compliance, "demo_data": job_demo_data}
+
+
+def jobs() -> tuple[str, ...]:
+    from app.config import settings
+    # demo punches go in before the compliance checks so a demo company does not show everyone as absent
+    return ("demo_data", *JOBS) if settings.seed_demo else JOBS
 
 
 def run_job(db: Session, name: str, now: datetime | None = None) -> dict:
@@ -194,7 +211,7 @@ def tick(db: Session, now: datetime | None = None) -> dict:
     if not settings_service.get(db, "automation_enabled") or now_ist.hour < int(settings_service.get(db, "automation_hour")):
         return {}
     out = {}
-    for name in JOBS:
+    for name in jobs():
         jr = db.get(JobRun, name)
         if jr and jr.last_run_on == now_ist.date():
             continue
@@ -211,4 +228,4 @@ def status(db: Session) -> list[dict]:
     runs = {j.name: j for j in db.query(JobRun).all()}
     return [{"name": n, "last_run_on": runs[n].last_run_on if n in runs else None,
              "last_run_at": runs[n].last_run_at if n in runs else None, "detail": runs[n].detail if n in runs else {}}
-            for n in JOBS]
+            for n in jobs()]

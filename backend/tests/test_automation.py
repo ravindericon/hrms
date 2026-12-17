@@ -64,7 +64,9 @@ def test_roster_grid_and_manual_nozzle_override(client, world, auth):
     assert client.delete(f"/api/nozzles/{g['cells'][f'{a1.id}|{start}']['nozzle']['id']}", headers=h).status_code == 200
 
 
-def test_automation_tick_runs_each_job_once_a_day(client, world, auth):
+def test_automation_tick_runs_each_job_once_a_day(client, world, auth, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "seed_demo", False)  # production: no demo top-up job
     h = auth("admin@t.io")
     _policy(client, h, world, auto_generate=True, horizon_days=5)
     now = datetime.now(IST).replace(hour=2, minute=0)
@@ -139,3 +141,21 @@ def test_daily_attendance_report(client, world, auth):
     body = r.json()
     assert body["columns"][:4] == ["Date", "Station", "Emp Code", "Name"] and "Late arrivals" in body["summary"]
     assert client.get("/api/reports/daily_attendance", params={"format": "xlsx"}, headers=h).status_code == 200
+
+
+def test_demo_top_up_only_on_demo_deployments(client, world, monkeypatch):
+    from app.config import settings
+    from app.models import AttendanceEvent
+    monkeypatch.setattr(settings, "seed_demo", False)
+    assert "demo_data" not in automation_service.jobs()
+    monkeypatch.setattr(settings, "seed_demo", True)
+    assert automation_service.jobs()[0] == "demo_data"
+    # a real punch today is kept; demo punches fill earlier days only
+    real = client.post("/api/attendance", json=punch(world, method="mobile", gps_lat=28.62, gps_lon=77.38, gps_accuracy_m=10),
+                       headers=mobile_h(world)).json()
+    with SessionLocal() as db:
+        res = automation_service.run_job(db, "demo_data")
+        assert res["demo_punches"] > 0
+        assert db.get(AttendanceEvent, real["event_id"]) is not None
+        demo_days = {e.captured_at_local.date() for e in db.query(AttendanceEvent).filter(AttendanceEvent.device_id == "demo-seed")}
+        assert demo_days and max(demo_days) < datetime.now(IST).date()

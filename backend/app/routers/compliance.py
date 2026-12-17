@@ -77,7 +77,7 @@ def automation_status(db: Session = Depends(get_db), _: Principal = Depends(requ
 
 @router.post("/automation/{job}/run")
 def automation_run(job: str, db: Session = Depends(get_db), p: Principal = Depends(require("settings.manage"))):
-    if job not in automation_service.JOBS:
+    if job not in automation_service.jobs():
         raise HTTPException(404, "Unknown job")
     res = automation_service.run_job(db, job)
     write_log(db, p.actor, "automation_run", "Job", job, detail=res)

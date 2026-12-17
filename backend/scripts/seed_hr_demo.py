@@ -67,7 +67,9 @@ def _hm(v):
     return time(int(h), int(m))
 
 
-def backfill_attendance(db, shifts) -> int:
+def backfill_attendance(db, shifts, keep_shifts: bool = False) -> int:
+    """Demo punches from START until yesterday (replaces earlier demo punches; days with real punches are skipped).
+    keep_shifts=True uses each person's current shift instead of re-assigning the demo shift pattern."""
     today = datetime.now(IST).date()
     holidays = {h.date for h in db.query(Holiday).all()}
     db.query(AttendanceEvent).filter(AttendanceEvent.device_id == "demo-seed").delete()
@@ -75,7 +77,8 @@ def backfill_attendance(db, shifts) -> int:
     added = 0
     for s in db.query(Staff).order_by(Staff.employee_code).all():
         email = s.user.email if s.user else ""
-        sh = shifts[SHIFT_OF.get(email, "General")]
+        current = db.get(Shift, s.shift_id) if (keep_shifts and s.shift_id) else None
+        sh = current or shifts[SHIFT_OF.get(email, "General")]
         s.shift_id = sh.id
         st = s.station
         lat, lon = st.geo_fence["center"] if st.geo_fence else (None, None)
