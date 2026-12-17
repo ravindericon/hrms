@@ -16,6 +16,9 @@ class HrmsApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      // The screens are designed on the light Empvanta palette (white cards, navy text, tinted chips), so the app
+      // stays light even when the phone is in dark mode; otherwise dark text lands on dark surfaces.
+      themeMode: ThemeMode.light,
       routerConfig: ref.watch(routerProvider),
     );
   }
