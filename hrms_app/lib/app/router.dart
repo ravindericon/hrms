@@ -58,14 +58,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/leave/apply', builder: (_, _) => const ApplyLeaveScreen()),
       GoRoute(
         path: '/team/leave',
-        builder: (_, state) => TeamLeaveScreen(initialTab: state.uri.queryParameters['tab'] == 'regularization' ? 1 : 0),
+        builder: (_, state) =>
+            TeamLeaveScreen(initialTab: state.uri.queryParameters['tab'] == 'regularization' ? 1 : 0),
       ),
       GoRoute(path: '/holidays', builder: (_, _) => const HolidayCalendarScreen()),
       GoRoute(path: '/calendar', builder: (_, _) => const AttendanceCalendarScreen()),
-      GoRoute(path: '/people/:id', builder: (_, state) => ProfileScreen(id: state.pathParameters['id']!)),
+      GoRoute(
+        path: '/people/:id',
+        builder: (_, state) => ProfileScreen(id: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/documents', builder: (_, _) => const DocumentsScreen()),
       GoRoute(path: '/payslips', builder: (_, _) => const PayslipsScreen()),
-      GoRoute(path: '/payslips/:id', builder: (_, state) => PayslipDetailScreen(id: state.pathParameters['id']!)),
+      GoRoute(
+        path: '/payslips/:id',
+        builder: (_, state) => PayslipDetailScreen(id: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/regularize', builder: (_, _) => const MyRegularizationScreen()),
       GoRoute(
         path: '/regularize/new',
@@ -113,5 +120,32 @@ class _Splash extends StatelessWidget {
   const _Splash();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
+  // Same navy + logo as the native launch screen, so the hand-over from the OS splash is seamless.
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF14181F),
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Image.asset('assets/branding/icon_rounded_1024.png', width: 92, height: 92),
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'HRMS',
+            style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.5),
+          ),
+          const SizedBox(height: 6),
+          const Text('Attendance  ·  Leave  ·  Payroll', style: TextStyle(color: Color(0xFFAAB2C0), fontSize: 13)),
+          const SizedBox(height: 36),
+          const SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFFF7B418)),
+          ),
+        ],
+      ),
+    ),
+  );
 }
