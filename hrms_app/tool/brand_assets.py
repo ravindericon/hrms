@@ -111,17 +111,17 @@ def full_icon(size: int) -> Image.Image:
 
 
 def wordmark_logo(size: int) -> Image.Image:
-    """Splash logo for pre-Android-12 and iOS: icon tile + 'HRMS' + tagline, on transparent."""
+    """Splash logo for pre-Android-12 and iOS: icon tile + 'Empvanta' + tagline, on transparent."""
     W, H = size, round(size * 1.25)
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     tile = rounded(full_icon(round(W * 0.46)), 0.26)
     out.alpha_composite(tile, ((W - tile.width) // 2, round(H * 0.08)))
     fonts = ROOT / "assets/fonts"
     d = ImageDraw.Draw(out)
-    big = ImageFont.truetype(str(fonts / "Inter-Bold.ttf"), round(W * 0.16))
+    big = ImageFont.truetype(str(fonts / "Inter-Bold.ttf"), round(W * 0.13))
     small = ImageFont.truetype(str(fonts / "Inter-Medium.ttf"), round(W * 0.052))
     ty = round(H * 0.08) + tile.height + round(H * 0.05)
-    d.text((W / 2, ty), "HRMS", font=big, fill=WHITE, anchor="mt")
+    d.text((W / 2, ty), "Empvanta", font=big, fill=WHITE, anchor="mt")
     d.text((W / 2, ty + round(W * 0.21)), "Attendance  ·  Leave  ·  Payroll", font=small, fill=(170, 178, 192), anchor="mt")
     return out
 

@@ -204,7 +204,7 @@ def seed_feed(db) -> int:
     hr = db.query(User).filter(User.email == "hr@hrms.test").first()
     if hr and not db.query(FeedPost).filter(FeedPost.kind == "announcement").first():
         db.add(FeedPost(kind="announcement", event_date=today - timedelta(days=2), pinned=True, created_by=str(hr.id),
-                        title="Welcome to our new HRMS app! 📱",
+                        title="Welcome to the new Empvanta app! 📱",
                         body="Mark attendance with your face, apply leave, see your payslips and wish your colleagues "
                              "right here. Please upload your PAN, Aadhaar and education documents under Documents.",
                         created_at=datetime.now(timezone.utc) - timedelta(days=2)))

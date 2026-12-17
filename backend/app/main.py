@@ -44,7 +44,7 @@ async def lifespan(_: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title="HRMS API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Empvanta API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",")], allow_methods=["*"],
                    allow_headers=["*"], allow_credentials=False)
 for r in (auth, admin, staff, me, team, holidays, regularization, documents, payroll, feed, attendance, audit_attendance, shifts, leave, reports, dashboard):

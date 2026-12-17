@@ -40,7 +40,7 @@ class _MobileHomeScreenState extends ConsumerState<MobileHomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('HRMS'),
+        title: const Text('Empvanta'),
         actions: [
           IconButton(
             tooltip: 'Sign out',

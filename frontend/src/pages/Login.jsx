@@ -24,7 +24,7 @@ export default function Login() {
   return (
     <div className="login">
       <form className="card" onSubmit={submit}>
-        <h1>HRMS</h1>
+        <h1>Empvanta</h1>
         <p className="muted">Sign in to the workforce attendance dashboard.</p>
         {error && <div className="alert">{error}</div>}
         <label className="field"><span>Email</span>

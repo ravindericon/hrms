@@ -12,7 +12,7 @@ class HrmsApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final config = ref.watch(appConfigProvider);
     return MaterialApp.router(
-      title: config.isKiosk ? 'HRMS Kiosk' : 'HRMS',
+      title: config.isKiosk ? 'Empvanta Kiosk' : 'Empvanta',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
