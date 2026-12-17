@@ -85,7 +85,9 @@ def me(db: Session = Depends(get_db), p: Principal = Depends(require_user("self.
             "on_duty": on_duty, "next_punch": "out" if on_duty else "in",
             # worked_seconds = finished IN->OUT pairs; while on duty the app adds (now - open_since) live
             "today": today, "server_time": now,
-            "shift": staff_default_shift(db, s).as_dict()}
+            "shift": staff_default_shift(db, s).as_dict(),
+            # approved outdoor duty today: punches are allowed away from the branch (GPS still recorded)
+            "outdoor_duty_today": svc.on_outdoor_duty(db, s.id, today_local)}
 
 
 class FaceIn(BaseModel):

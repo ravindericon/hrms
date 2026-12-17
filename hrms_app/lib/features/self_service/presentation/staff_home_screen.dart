@@ -693,6 +693,13 @@ class _LocationCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final loc = ref.watch(myLocationProvider(me));
     final (IconData icon, Color color, Color tint, String title, String sub) = switch (loc) {
+      AsyncData(:final value) when value.canPunch && value.outdoorDuty && !value.atBranch => (
+        Icons.directions_walk_rounded,
+        const Color(0xFF0F766E),
+        const Color(0xFFE0F2F1),
+        'On outdoor duty today',
+        'You can punch from where you are · GPS ±${value.fix.accuracyM.round()} m (location is recorded)',
+      ),
       AsyncData(:final value) when value.canPunch => (
         Icons.where_to_vote_rounded,
         Brand.success,

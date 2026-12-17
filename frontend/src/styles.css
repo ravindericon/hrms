@@ -134,3 +134,17 @@ pre { background: var(--mut-bg); padding: 10px; border-radius: 8px; overflow: au
 .kv > span:nth-child(odd) { color: var(--muted); }
 .money { text-align: right; font-variant-numeric: tabular-nums; }
 tr.total td { font-weight: 700; background: var(--mut-bg); }
+
+/* roster grid */
+table.roster { border-collapse: separate; border-spacing: 3px; }
+table.roster th { font-size: 12px; font-weight: 600; text-align: center; min-width: 52px; padding: 4px 2px; }
+table.roster th.roster-off { background: var(--mut-bg); border-radius: 6px; }
+table.roster td { padding: 0; }
+.roster-name { text-align: left !important; min-width: 150px; padding: 4px 8px !important; position: sticky; left: 0; background: var(--panel); }
+.roster-cell { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; font: inherit;
+  font-size: 12px; font-weight: 700; padding: 3px 2px; }
+.roster-cell:disabled { cursor: default; }
+.roster-cell:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--brand); }
+.roster-cell small { font-size: 10.5px; font-weight: 600; border: 1px solid currentColor; border-radius: 5px; padding: 0 3px; }
+.roster-leave { background: var(--warn-bg); color: var(--warn); border-radius: 5px; padding: 0 4px; font-size: 10.5px; }

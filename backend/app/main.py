@@ -10,7 +10,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.models import Holiday
 from app import face_engine
-from app.routers import admin, attendance, audit_attendance, auth, dashboard, documents, feed, holidays, leave, me, onboarding, payroll, regularization, reports, shifts, staff, team
+from app.routers import admin, attendance, audit_attendance, auth, compliance, dashboard, documents, feed, holidays, leave, me, onboarding, payroll, regularization, reports, shifts, staff, team
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -47,7 +47,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Empvanta API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",")], allow_methods=["*"],
                    allow_headers=["*"], allow_credentials=False)
-for r in (auth, onboarding, admin, staff, me, team, holidays, regularization, documents, payroll, feed, attendance, audit_attendance, shifts, leave, reports, dashboard):
+for r in (auth, onboarding, compliance, admin, staff, me, team, holidays, regularization, documents, payroll, feed, attendance, audit_attendance, shifts, leave, reports, dashboard):
     app.include_router(r.router)
 app.include_router(leave.types_router)
 

@@ -366,3 +366,37 @@ def persist_muster(c: Ctx, period: str) -> int:
                                      days_absent=d["absent"], days_leave=d["leave"]))
         n += 1
     return n
+
+
+# 12 -------------------------------------------------------------------------------------------------------------
+@report("daily_attendance", "Daily Attendance & Late Coming", "Day-wise status per staff with shift, first in / last out, "
+        "hours worked and minutes late (uses each person's shift rules).", ["station_id", "from", "to"])
+def daily_attendance(c: Ctx) -> ReportResult:
+    from app.attendance_rules import month_calendar
+    if (c.end - c.start).days > 62:
+        c = Ctx(c.db, c.p, c.station_id, c.end - timedelta(days=62), c.end, c.period)
+    sn = station_names(c.db)
+    staff = staff_q(c).filter(Staff.status.in_(["active", "inactive", "blacklisted"])).order_by(Staff.name).all()
+    months, m = [], c.start.replace(day=1)
+    while m <= c.end:
+        months.append(m)
+        m = (m + timedelta(days=32)).replace(day=1)
+    rows, late_days, late_minutes, absent = [], 0, 0, 0
+    for s in staff:
+        for mo in months:
+            for d in month_calendar(c.db, s, mo.year, mo.month)["days"]:
+                day = date.fromisoformat(str(d["date"]))
+                if not (c.start <= day <= c.end) or d["status"] in ("upcoming", "not_joined"):
+                    continue
+                late = d.get("late_by_minutes") or 0
+                late_days += 1 if late > 0 else 0
+                late_minutes += late
+                absent += 1 if d["status"] == "absent" else 0
+                rows.append([day, sn.get(s.station_id), s.employee_code, s.name, (d.get("shift") or {}).get("name"),
+                             d["label"], d.get("first_in") or "-", d.get("last_out") or "-",
+                             round((d.get("worked_minutes") or 0) / 60, 2), late or "-"])
+    rows.sort(key=lambda r: (r[0], r[3]))
+    return ReportResult(["Date", "Station", "Emp Code", "Name", "Shift", "Status", "First In", "Last Out", "Hours",
+                         "Late (min)"], rows,
+                        {"Staff": len(staff), "Late arrivals": late_days, "Total minutes late": late_minutes,
+                         "Absent days": absent})

@@ -5,7 +5,15 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from sqlalchemy import or_
+
 from app.models import LeaveRequest, NozzleAllotment, RosterPolicy, Shift, ShiftAssignment, Staff, Station
+
+
+def station_shifts(db: Session, station_id) -> list[Shift]:
+    """Active shifts usable at a branch: its own plus company-wide ones (station_id NULL)."""
+    return (db.query(Shift).filter(or_(Shift.station_id == station_id, Shift.station_id.is_(None)), Shift.status == "active")
+            .order_by(Shift.start_time).all())
 
 
 def generate_roster(db: Session, station: Station, start: date, end: date, policy: RosterPolicy) -> dict:
@@ -13,9 +21,9 @@ def generate_roster(db: Session, station: Station, start: date, end: date, polic
     Manual assignments are never overwritten; approved leave and the weekly-off day are skipped."""
     if end < start or (end - start).days > 92:
         raise ValueError("range must be 1..93 days")
-    shifts = db.query(Shift).filter(Shift.station_id == station.id, Shift.status == "active").order_by(Shift.start_time).all()
+    shifts = station_shifts(db, station.id)
     if not shifts:
-        raise ValueError("Station has no active shifts")
+        raise ValueError("No active shifts for this branch - create one under Shifts")
     staff = db.query(Staff).filter(Staff.station_id == station.id, Staff.status == "active").order_by(Staff.employee_code).all()
     leaves = db.query(LeaveRequest).filter(LeaveRequest.station_id == station.id, LeaveRequest.status == "approved",
                                            LeaveRequest.end_date >= start, LeaveRequest.start_date <= end).all()
@@ -44,7 +52,45 @@ def generate_roster(db: Session, station: Station, start: date, end: date, polic
             shift = shifts[(idx + block) % n]
             db.add(ShiftAssignment(staff_id=s.id, shift_id=shift.id, station_id=station.id, date=d, generated_by="auto"))
             created += 1
-    return {"created": created, "skipped": skipped, "staff": len(staff), "shifts": n}
+    db.flush()
+    nozzles = allot_nozzles(db, station, start, end, policy)
+    return {"created": created, "skipped": skipped, "staff": len(staff), "shifts": n, "nozzles_allotted": nozzles}
+
+
+def allot_nozzles(db: Session, station: Station, start: date, end: date, policy: RosterPolicy) -> int:
+    """Rotate staff over nozzles 1..policy.nozzle_count within each shift, moving everyone to the next nozzle after
+    `max_consecutive_same_nozzle` days (so nobody stays on one nozzle longer than policy allows).
+    Manual allotments are kept; previous auto allotments in the range are replaced."""
+    count = int(policy.nozzle_count or 0)
+    existing = db.query(NozzleAllotment).filter(NozzleAllotment.station_id == station.id, NozzleAllotment.date >= start,
+                                                NozzleAllotment.date <= end).all()
+    manual = {(a.staff_id, a.date) for a in existing if a.generated_by == "manual"}
+    for a in existing:
+        if a.generated_by == "auto":
+            db.delete(a)
+    db.flush()
+    if count <= 0:
+        return 0
+    k = max(int(policy.max_consecutive_same_nozzle or 1), 1)
+    rows = (db.query(ShiftAssignment, Staff).join(Staff, Staff.id == ShiftAssignment.staff_id)
+            .filter(ShiftAssignment.station_id == station.id, ShiftAssignment.date >= start, ShiftAssignment.date <= end)
+            .order_by(ShiftAssignment.date, Staff.employee_code).all())
+    groups: dict[tuple, list] = defaultdict(list)
+    for a, st in rows:
+        groups[(a.date, a.shift_id)].append(st)
+    epoch = date(2020, 1, 6)
+    made = 0
+    for (d, shift_id), people in groups.items():
+        taken = {a.nozzle_number for a in existing if a.generated_by == "manual" and a.date == d and a.shift_id == shift_id}
+        free = [str(i) for i in range(1, count + 1) if str(i) not in taken]
+        block = (d - epoch).days // k
+        for idx, st in enumerate(p for p in people if (p.id, d) not in manual):
+            if idx >= len(free):
+                break  # more people than nozzles on this shift: the rest are relievers
+            db.add(NozzleAllotment(station_id=station.id, staff_id=st.id, shift_id=shift_id, date=d,
+                                   nozzle_number=free[(idx + block) % len(free)], generated_by="auto"))
+            made += 1
+    return made
 
 
 def longest_runs(items: list[tuple[date, str]]) -> tuple[str, int, date, date] | None:

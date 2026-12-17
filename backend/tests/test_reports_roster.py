@@ -63,10 +63,10 @@ def col(rep, name):
     return [r[i] for r in rep["rows"]]
 
 
-def test_catalogue_has_all_eleven_reports(client, world, auth):
+def test_catalogue_has_all_twelve_reports(client, world, auth):
     keys = {r["key"] for r in client.get("/api/reports", headers=auth("central@t.io")).json()}
     assert keys == {"station_staff", "outdoor_duty", "leave", "long_leave", "shift_schedule", "blacklisting", "staff_productivity",
-                    "document_tracking", "repetitive_shift", "repetitive_nozzle", "muster_roll"}
+                    "document_tracking", "repetitive_shift", "repetitive_nozzle", "muster_roll", "daily_attendance"}
 
 
 @pytest.mark.parametrize("key", sorted(REGISTRY))

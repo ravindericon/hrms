@@ -29,6 +29,11 @@ DEFAULTS: dict = {
     "payroll_auto_mark_paid": True,
     # new employees can register themselves from the mobile app (they start as pending KYC until HR activates them)
     "self_onboarding_enabled": True,
+    # nightly automation (roster/nozzles ahead, month-end muster roll, compliance checks) runs once a day after this IST hour
+    "automation_enabled": True,
+    "automation_hour": 1,
+    "absence_alert_days": 3,                 # compliance alert: absent this many working days in a row
+    "kyc_pending_alert_days": 7,             # compliance alert: joiner still pending KYC after this many days
 }
 
 

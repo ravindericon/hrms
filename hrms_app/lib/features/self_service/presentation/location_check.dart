@@ -6,18 +6,31 @@ import '../data/my_models.dart';
 
 /// A GPS fix checked against the staff member's station fence (client-side preview; the server decides).
 class LocationCheck {
-  const LocationCheck({required this.fix, required this.fence, required this.maxAccuracyM, required this.hasFence});
+  const LocationCheck({
+    required this.fix,
+    required this.fence,
+    required this.maxAccuracyM,
+    required this.hasFence,
+    this.outdoorDuty = false,
+  });
 
   final GpsFix fix;
   final FenceCheck fence;
   final double maxAccuracyM;
   final bool hasFence;
 
+  /// On approved outdoor duty today: the branch area is not required (GPS accuracy and mock checks still are).
+  final bool outdoorDuty;
+
   bool get accuracyOk => fix.accuracyM <= maxAccuracyM;
-  bool get canPunch => hasFence && fence.inside && accuracyOk && !fix.isMocked;
+  bool get atBranch => hasFence && fence.inside;
+  bool get canPunch => (outdoorDuty || atBranch) && accuracyOk && !fix.isMocked;
 
   /// Why a punch is blocked, or null when it can go ahead.
   String? blockReason(MyStation station) {
+    if (fix.isMocked) return 'A fake (mock) location app is active. Turn it off to punch.';
+    if (!accuracyOk) return 'GPS signal is weak (±${fix.accuracyM.round()} m). Move to an open area and retry.';
+    if (outdoorDuty) return null;
     if (!hasFence) return '${station.name} has no attendance area set up yet. Contact your supervisor.';
     if (fix.isMocked) return 'A fake (mock) location app is active. Turn it off to punch.';
     if (!accuracyOk) return 'GPS signal is weak (±${fix.accuracyM.round()} m). Move to an open area and retry.';
@@ -42,6 +55,7 @@ Future<LocationCheck> checkMyLocation(LocationService location, MyProfile me) as
     fence: checkFence(fence, fix.lat, fix.lon),
     maxAccuracyM: me.maxAccuracyM,
     hasFence: fence != null,
+    outdoorDuty: me.outdoorDutyToday,
   );
 }
 

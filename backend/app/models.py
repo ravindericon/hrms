@@ -212,6 +212,11 @@ class RosterPolicy(Base):
     max_consecutive_same_nozzle: Mapped[int] = mapped_column(Integer, default=3)
     weekly_off_weekday: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 0=Mon .. 6=Sun
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # nozzles / work points at the branch (0 = no nozzle rotation); numbered 1..nozzle_count
+    nozzle_count: Mapped[int] = mapped_column(Integer, default=0)
+    # nightly automation keeps the roster (and nozzles) generated `horizon_days` ahead
+    auto_generate: Mapped[bool] = mapped_column(Boolean, default=False)
+    horizon_days: Mapped[int] = mapped_column(Integer, default=14)
 
 
 class ShiftAssignment(Base):
@@ -234,6 +239,35 @@ class NozzleAllotment(Base):
     nozzle_number: Mapped[str] = mapped_column(String(16))
     shift_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shifts.id"))
     date: Mapped[date] = mapped_column(Date)
+    generated_by: Mapped[str] = mapped_column(String(8), default="manual")  # auto | manual
+
+
+class ComplianceAlert(Base):
+    """Raised by the nightly compliance checks; one row per condition (`key`), cleared automatically when it goes away."""
+    __tablename__ = "compliance_alerts"
+    id: Mapped[uuid.UUID] = pk()
+    key: Mapped[str] = mapped_column(String(200), unique=True)
+    kind: Mapped[str] = mapped_column(String(32), index=True)
+    severity: Mapped[str] = mapped_column(String(8), default="medium")  # high | medium | low
+    station_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("stations.id"), nullable=True, index=True)
+    staff_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("staff.id", ondelete="CASCADE"), nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(240))
+    detail: Mapped[dict] = mapped_column(JSONB, default=dict)
+    status: Mapped[str] = mapped_column(String(12), default="open", index=True)  # open | resolved | cleared
+    first_seen: Mapped[date] = mapped_column(Date)
+    last_seen: Mapped[date] = mapped_column(Date)
+    resolved_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+
+class JobRun(Base):
+    """Last run of each nightly automation job (so a job runs once a day even with frequent scheduler ticks)."""
+    __tablename__ = "job_runs"
+    name: Mapped[str] = mapped_column(String(48), primary_key=True)
+    last_run_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    detail: Mapped[dict] = mapped_column(JSONB, default=dict)
 
 
 class AttendanceEvent(Base):

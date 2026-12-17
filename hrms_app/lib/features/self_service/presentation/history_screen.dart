@@ -111,7 +111,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       label: Text('OUT missing · Fix', style: text.bodySmall?.copyWith(color: scheme.error)),
                       onPressed: () {
                         final d = wd.date;
-                        final iso = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+                        final iso =
+                            '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
                         context.push('/regularize/new?date=$iso&kind=missed_out');
                       },
                     ),

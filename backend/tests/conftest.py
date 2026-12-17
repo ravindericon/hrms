@@ -69,7 +69,7 @@ def world() -> World:
         c.execute(text("TRUNCATE biometric.face_templates, attendance_events, audit_attendance_requests, notifications, "
                        "shift_assignments, nozzle_allotments, roster_policies, shifts, leave_requests, muster_roll_entries, "
                        "staff_documents, bulk_upload_batches, audit_logs, devices, system_settings, staff, users, stations, "
-                       "vendors, control_rooms, regions, staff_field_defs, roles CASCADE"))
+                       "vendors, control_rooms, regions, staff_field_defs, compliance_alerts, job_runs, roles CASCADE"))
     with SessionLocal() as db:
         seed.seed_roles(db, include_legacy=True)
         za, zb = Region(code="ZA", name="Region A"), Region(code="ZB", name="Region B")

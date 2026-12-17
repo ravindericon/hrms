@@ -133,7 +133,11 @@ class _PunchScreenState extends ConsumerState<PunchScreen> {
         Icon(ok ? Icons.where_to_vote : Icons.wrong_location, size: 96, color: ok ? Brand.success : scheme.error),
         const SizedBox(height: 16),
         Text(
-          ok ? 'You are at ${me!.station.name}' : 'Cannot punch from here',
+          !ok
+              ? 'Cannot punch from here'
+              : loc!.atBranch
+              ? 'You are at ${me!.station.name}'
+              : 'Outdoor duty - punching away from the office',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.headlineSmall,
         ),

@@ -38,6 +38,7 @@ class MyProfile {
     this.shiftStart = '09:30',
     this.shiftEnd = '18:30',
     this.fullDayMinutes = 540,
+    this.outdoorDutyToday = false,
   });
 
   factory MyProfile.fromJson(Map<String, dynamic> j) {
@@ -61,6 +62,7 @@ class MyProfile {
       shiftStart: ((j['shift'] as Map?)?['start_time'] as String?) ?? '09:30',
       shiftEnd: ((j['shift'] as Map?)?['end_time'] as String?) ?? '18:30',
       fullDayMinutes: ((j['shift'] as Map?)?['full_day_minutes'] as num?)?.toInt() ?? 540,
+      outdoorDutyToday: (j['outdoor_duty_today'] as bool?) ?? false,
     );
   }
 
@@ -93,6 +95,9 @@ class MyProfile {
   final String shiftStart;
   final String shiftEnd;
   final int fullDayMinutes;
+
+  /// Approved outdoor duty today: the server accepts punches away from the branch (GPS still recorded).
+  final bool outdoorDutyToday;
 }
 
 class MyManager {

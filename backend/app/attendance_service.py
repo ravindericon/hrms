@@ -68,6 +68,14 @@ def resolve_shift(db: Session, staff: Staff, station: Station, local_dt: datetim
     return None
 
 
+def on_outdoor_duty(db: Session, staff_id, day) -> bool:
+    """Approved outdoor-duty leave covering `day` (local date)."""
+    from app.models import LeaveRequest
+    return db.query(LeaveRequest).filter(LeaveRequest.staff_id == staff_id, LeaveRequest.leave_type == "outdoor_duty",
+                                         LeaveRequest.status == "approved", LeaveRequest.start_date <= day,
+                                         LeaveRequest.end_date >= day).first() is not None
+
+
 def ingest_event(db: Session, p: Principal, payload: dict) -> dict:
     """payload keys: client_uuid, staff_id, station_id, punch_type, capture_method, captured_at (aware datetime),
     face_embedding, client_face_match_score?, gps_lat?, gps_lon?, gps_accuracy_m?, is_offline_captured?, shift_id?, device_id?"""
@@ -129,6 +137,7 @@ def ingest_event(db: Session, p: Principal, payload: dict) -> dict:
     # ---- geo-fence: server-side, mandatory for mobile ----
     geo_ok: bool | None = None
     dist: float | None = None
+    outdoor = False
     lat, lon = payload.get("gps_lat"), payload.get("gps_lon")
     if method == "mobile":
         if lat is None or lon is None:
@@ -141,7 +150,9 @@ def ingest_event(db: Session, p: Principal, payload: dict) -> dict:
             if acc is not None and acc > max_acc:
                 geo_ok = False
                 reject = reject or "gps_accuracy_poor"
-            if not geo_ok:
+            if not geo_ok and not (acc is not None and acc > max_acc) and on_outdoor_duty(db, staff.id, local_dt.date()):
+                outdoor = True  # approved outdoor duty: GPS recorded, branch geo-fence not required
+            elif not geo_ok:
                 reject = reject or "outside_geofence"
 
     # device-integrity flags (e.g. mock GPS) are recorded as a rejection, never silently dropped
@@ -170,12 +181,13 @@ def ingest_event(db: Session, p: Principal, payload: dict) -> dict:
         raise
     write_log(db, p.actor, "attendance_rejected" if reject else "attendance_capture", "AttendanceEvent", event.id,
               station.id, reason=reject, detail={"staff_id": str(staff.id), "method": method, "score": round(score, 4),
-                                                  "geo": geo_ok, "offline": is_offline})
+                                                  "geo": geo_ok, "offline": is_offline,
+                                                  "outdoor_duty": outdoor})
     db.commit()
     log_attendance_event(station.id, staff.id, event.id, event.status + (f":{reject}" if reject else ""))
     return {"event_id": str(event.id), "client_uuid": str(client_uuid), "status": event.status, "duplicate": False,
             "reject_reason": reject, "face_match_score": round(score, 4), "face_match_passed": passed,
-            "geo_fence_result": geo_ok, "shift_id": str(shift_id) if shift_id else None}
+            "geo_fence_result": geo_ok, "outdoor_duty": outdoor, "shift_id": str(shift_id) if shift_id else None}
 
 
 def _dup(p: Principal, existing: AttendanceEvent) -> dict:

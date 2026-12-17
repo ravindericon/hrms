@@ -44,6 +44,12 @@ def tick_once() -> dict:
         except Exception:  # noqa: BLE001 - payroll must never stop the other jobs
             db.rollback()
             logger.exception("payroll tick failed")
+        try:
+            from app import automation_service
+            res["automation"] = automation_service.tick(db)
+        except Exception:  # noqa: BLE001
+            db.rollback()
+            logger.exception("automation tick failed")
         return res
 
 

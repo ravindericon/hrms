@@ -19,6 +19,8 @@ import Config from "./pages/Config";
 import Harness from "./pages/Harness";
 import AttendanceCalendar from "./pages/AttendanceCalendar";
 import Payroll from "./pages/Payroll";
+import Roster from "./pages/Roster";
+import Compliance from "./pages/Compliance";
 
 // Navigation is driven by capabilities (role -> capability list from the server), never by role name.
 const NAV = [
@@ -27,6 +29,7 @@ const NAV = [
   { to: "/kyc", label: "KYC & Documents", cap: "staff.read" },
   { to: "/bulk-upload", label: "Bulk Upload", cap: "staff.bulk_upload" },
   { to: "/shifts", label: "Shifts", cap: "shifts.read" },
+  { to: "/roster", label: "Roster & Nozzles", cap: "shifts.read" },
   { to: "/attendance-calendar", label: "Attendance Calendar", cap: "attendance.read" },
   { to: "/audit-attendance", label: "Audit Attendance", cap: "audit_attendance.read" },
   { to: "/leave", label: "Leave", cap: "leave.read" },
@@ -36,6 +39,7 @@ const NAV = [
   { to: "/manager-mapping", label: "Manager Mapping", cap: "staff.write" },
   { to: "/payroll", label: "Payroll", cap: "payroll.manage" },
   { to: "/reports", label: "Reports", cap: "reports.read" },
+  { to: "/compliance", label: "Compliance & Automation", cap: "reports.read" },
   { to: "/audit-log", label: "Compliance Log", cap: "auditlog.read" },
   { to: "/config", label: "Configuration", cap: ["stations.manage", "regions.manage", "control_rooms.manage", "staff_fields.manage", "users.manage", "roles.manage", "settings.manage", "devices.manage", "vendors.manage", "geofence.manage"] },
   // "/harness" (kiosk/device test tool) stays reachable by URL but is not in the menu
@@ -108,6 +112,8 @@ export default function App() {
         <Route path="feed" element={G("feed.post", <Feed />)} />
         <Route path="manager-mapping" element={G("staff.write", <ManagerMapping />)} />
         <Route path="reports" element={G("reports.read", <Reports />)} />
+        <Route path="compliance" element={G("reports.read", <Compliance />)} />
+        <Route path="roster" element={G("shifts.read", <Roster />)} />
         <Route path="audit-log" element={G("auditlog.read", <AuditLog />)} />
         <Route path="config" element={G(["stations.manage", "regions.manage", "control_rooms.manage", "staff_fields.manage", "users.manage", "roles.manage", "settings.manage", "devices.manage", "vendors.manage", "geofence.manage"], <Config />)} />
         <Route path="harness" element={G("attendance.ingest", <Harness />)} />
