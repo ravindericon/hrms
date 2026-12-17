@@ -59,6 +59,11 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   bool _closed = false;
   int? _trackingId;
   bool _eyesWereClosed = false;
+  // Blink detection works on the lowest eye-open score seen during the blink step, relative to the person's own
+  // open-eye score: at a few analysed frames per second a quick blink is often between frames, so a single
+  // "both eyes < 0.25" frame is not required.
+  double? _openBaseline;
+  double _minEyes = 1;
   DateTime? _startedAt;
   Timer? _timeout;
 
@@ -129,7 +134,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     _step = s;
     _hint = switch (s) {
       _Step.center => 'Look straight at the camera',
-      _Step.blink => 'Blink your eyes',
+      _Step.blink => 'Close your eyes for a moment, then open them',
       _Step.turn => 'Slowly turn your head to one side',
       _Step.straight => 'Now look straight again',
       _Step.capturing => 'Hold still…',
@@ -140,6 +145,8 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   void _restartChallenge(String hint) {
     _trackingId = null;
     _eyesWereClosed = false;
+    _openBaseline = null;
+    _minEyes = 1;
     _setStep(_Step.center);
     _hint = hint;
   }
@@ -181,7 +188,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       final yaw = f.headEulerAngleY ?? 0;
       final left = f.leftEyeOpenProbability, right = f.rightEyeOpenProbability;
       final eyesOpen = left != null && right != null && left > 0.6 && right > 0.6;
-      final eyesClosed = left != null && right != null && left < 0.25 && right < 0.25;
+      final eyesAvg = left != null && right != null ? (left + right) / 2 : null;
 
       if (_trackingId != null && f.trackingId != null && f.trackingId != _trackingId) {
         _restartChallenge('Face changed - start again');
@@ -192,13 +199,21 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
           case _Step.center:
             if (yaw.abs() < 12 && eyesOpen) {
               _trackingId = f.trackingId;
+              _openBaseline = eyesAvg;
+              _minEyes = 1;
               _setStep(_Step.blink);
             } else {
               _hint = 'Look straight at the camera';
             }
           case _Step.blink:
-            if (eyesClosed) _eyesWereClosed = true;
-            if (_eyesWereClosed && eyesOpen) _setStep(_Step.turn);
+            if (eyesAvg != null && eyesAvg < _minEyes) _minEyes = eyesAvg;
+            final base = _openBaseline ?? 0.9;
+            if (_minEyes < 0.3 || _minEyes < base * 0.5) _eyesWereClosed = true;
+            if (_eyesWereClosed && eyesOpen) {
+              _setStep(_Step.turn);
+            } else if (_eyesWereClosed) {
+              _hint = 'Now open your eyes';
+            }
           case _Step.turn:
             if (yaw.abs() > 22) _setStep(_Step.straight);
           case _Step.straight:
@@ -300,7 +315,12 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     };
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(title: Text(widget.title), backgroundColor: Colors.black, foregroundColor: Colors.white),
+      appBar: AppBar(
+        title: Text(widget.title),
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        titleTextStyle: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+      ),
       body: SafeArea(
         child: Column(
           children: [
