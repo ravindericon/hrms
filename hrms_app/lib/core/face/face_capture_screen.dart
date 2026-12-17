@@ -113,12 +113,20 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   bool _photoProbeDone = false;
   bool _photoMode = false;
   bool _loggedLayout = false;
+  // on-screen diagnostics (shown only when no face has been found for a while), so a failing phone can be
+  // diagnosed from a screenshot without adb
+  int _frames = 0, _framesWithFace = 0, _errors = 0;
+  String _layout = '-', _lastError = '', _probe = 'not run';
+  Timer? _diagTick;
   Timer? _timeout;
 
   @override
   void initState() {
     super.initState();
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    _diagTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && _showDiag) setState(() {});
+    });
     _start();
   }
 
@@ -126,6 +134,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   void dispose() {
     _closed = true;
     _timeout?.cancel();
+    _diagTick?.cancel();
     final c = _camera;
     _camera = null;
     () async {
@@ -211,6 +220,8 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       final input = _toInputImage(image, c.description);
       if (input == null) return;
       final faces = await _detector.processImage(input);
+      _frames++;
+      if (faces.isNotEmpty) _framesWithFace++;
       if (_closed || !mounted || _step.index >= _Step.capturing.index) return;
       final meta = input.metadata!;
       final rotated =
@@ -227,6 +238,8 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
         }
       }
     } catch (e) {
+      _errors++;
+      _lastError = '$e';
       debugPrint('face detection error: $e');
     } finally {
       _busy = false;
@@ -247,6 +260,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     try {
       if (c.value.isStreamingImages) await c.stopImageStream();
       final faces = await _detectOnPhoto();
+      _probe = 'photo found ${faces?.length ?? 0} face(s)';
       debugPrint('face capture: live frames found no face; still photo found ${faces?.length ?? 0}');
       if (_closed || !mounted || faces == null) return;
       if (faces.isNotEmpty) {
@@ -259,6 +273,7 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
         _lastStreamFace = DateTime.now();
       }
     } catch (e) {
+      _probe = 'photo failed: $e';
       debugPrint('face capture: photo probe failed: $e');
       if (!_closed && c.value.isInitialized && !c.value.isStreamingImages) {
         try {
@@ -394,6 +409,9 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
     if (!_loggedLayout) {
       _loggedLayout = true;
+      _layout =
+          '${image.width}x${image.height} rot${cam.sensorOrientation} fmt${image.format.raw} '
+          '${[for (final p in image.planes) '${p.bytes.length}/${p.bytesPerRow}/${p.bytesPerPixel}']}';
       debugPrint(
         'face capture: ${image.width}x${image.height} sensor=${cam.sensorOrientation} planes='
         '${[for (final p in image.planes) '${p.bytes.length}/row${p.bytesPerRow}/px${p.bytesPerPixel}']}',
@@ -411,6 +429,13 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       ),
     );
   }
+
+  bool get _showDiag =>
+      _framesWithFace == 0 &&
+      !_photoMode &&
+      _startedAt != null &&
+      DateTime.now().difference(_startedAt!) > const Duration(seconds: 6) &&
+      (_step == _Step.center || _step == _Step.failed);
 
   @override
   Widget build(BuildContext context) {
@@ -498,6 +523,20 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
                       style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600),
                     ),
             ),
+            if (_showDiag)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Text(
+                  'Diagnostics (screenshot this for support)\n'
+                  'frames $_frames · with face $_framesWithFace · errors $_errors · ${kReleaseMode ? 'release' : 'debug'}\n'
+                  'camera $_layout\n'
+                  'photo check: $_probe${_lastError.isEmpty ? '' : '\nlast error: $_lastError'}',
+                  textAlign: TextAlign.center,
+                  maxLines: 6,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white54, fontSize: 11, height: 1.3),
+                ),
+              ),
             const SizedBox(height: 40),
           ],
         ),
