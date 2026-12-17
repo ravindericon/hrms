@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
@@ -19,6 +18,51 @@ class FaceCaptureResult {
 }
 
 enum _Step { starting, center, blink, turn, straight, capturing, failed }
+
+/// Packed NV21 (Y plane, then interleaved V/U at half resolution) from camera planes, removing row padding.
+/// Returns null if the planes are not a layout we understand.
+Uint8List? nv21Bytes(int width, int height, List<Plane> planes) {
+  final w = width, h = height, cw = w ~/ 2, ch = h ~/ 2;
+  final out = Uint8List(w * h + 2 * cw * ch);
+  if (planes.length == 1) {
+    final p = planes.first;
+    if (p.bytesPerRow == w && p.bytes.length >= out.length) {
+      return p.bytes.length == out.length ? p.bytes : Uint8List.sublistView(p.bytes, 0, out.length);
+    }
+    // NV21 with row padding: h rows of Y, then h/2 rows of VU, each bytesPerRow long
+    var o = 0;
+    for (var r = 0; r < h + ch; r++) {
+      final from = r * p.bytesPerRow;
+      final len = r < h ? w : 2 * cw;
+      if (from + len > p.bytes.length) return null;
+      out.setRange(o, o + len, p.bytes, from);
+      o += len;
+    }
+    return out;
+  }
+  if (planes.length >= 3) {
+    final y = planes[0], u = planes[1], v = planes[2];
+    var o = 0;
+    for (var r = 0; r < h; r++) {
+      final from = r * y.bytesPerRow;
+      if (from + w > y.bytes.length) return null;
+      out.setRange(o, o + w, y.bytes, from);
+      o += w;
+    }
+    final up = u.bytesPerPixel ?? 1, vp = v.bytesPerPixel ?? 1;
+    for (var r = 0; r < ch; r++) {
+      final ur = r * u.bytesPerRow, vr = r * v.bytesPerRow;
+      for (var c = 0; c < cw; c++) {
+        final vi = vr + c * vp, ui = ur + c * up;
+        if (vi >= v.bytes.length || ui >= u.bytes.length) return null;
+        out[o++] = v.bytes[vi];
+        out[o++] = u.bytes[ui];
+      }
+    }
+    return out;
+  }
+  return null;
+}
 
 /// Front camera + Google ML Kit face detection, with a simple active liveness challenge:
 /// look at the camera -> blink -> turn your head -> look straight again, then one photo is taken.
@@ -65,6 +109,10 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
   double? _openBaseline;
   double _minEyes = 1;
   DateTime? _startedAt;
+  DateTime? _lastStreamFace;
+  bool _photoProbeDone = false;
+  bool _photoMode = false;
+  bool _loggedLayout = false;
   Timer? _timeout;
 
   @override
@@ -98,6 +146,9 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       _hint = 'Starting camera…';
       _trackingId = null;
       _eyesWereClosed = false;
+      _lastStreamFace = null;
+      _photoProbeDone = false;
+      _photoMode = false;
     });
     try {
       var c = _camera;
@@ -161,7 +212,20 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       if (input == null) return;
       final faces = await _detector.processImage(input);
       if (_closed || !mounted || _step.index >= _Step.capturing.index) return;
-      _evaluate(faces, input.metadata!);
+      final meta = input.metadata!;
+      final rotated =
+          meta.rotation == InputImageRotation.rotation90deg || meta.rotation == InputImageRotation.rotation270deg;
+      if (faces.isNotEmpty) _lastStreamFace = DateTime.now();
+      _evaluate(faces, rotated ? meta.size.height : meta.size.width);
+      // Live frames found nothing for a while: check a real photo. If the photo has a face, this phone's frame
+      // stream is not usable by the detector, so the challenge continues on photos instead.
+      if (faces.isEmpty && _step == _Step.center && !_photoProbeDone) {
+        final since = _lastStreamFace ?? _startedAt ?? DateTime.now();
+        if (DateTime.now().difference(since) > const Duration(seconds: 4)) {
+          _photoProbeDone = true;
+          unawaited(_probeWithPhoto());
+        }
+      }
     } catch (e) {
       debugPrint('face detection error: $e');
     } finally {
@@ -169,7 +233,56 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     }
   }
 
-  void _evaluate(List<Face> faces, InputImageMetadata meta) {
+  /// Takes one photo and runs detection on it (JPEG + EXIF rotation, always readable by ML Kit).
+  Future<List<Face>?> _detectOnPhoto() async {
+    final c = _camera;
+    if (c == null || _closed) return null;
+    final file = await c.takePicture();
+    return _detector.processImage(InputImage.fromFilePath(file.path));
+  }
+
+  Future<void> _probeWithPhoto() async {
+    final c = _camera;
+    if (c == null) return;
+    try {
+      if (c.value.isStreamingImages) await c.stopImageStream();
+      final faces = await _detectOnPhoto();
+      debugPrint('face capture: live frames found no face; still photo found ${faces?.length ?? 0}');
+      if (_closed || !mounted || faces == null) return;
+      if (faces.isNotEmpty) {
+        _photoMode = true;
+        _evaluate(faces, null);
+        unawaited(_photoLoop());
+      } else {
+        await c.startImageStream(_onFrame); // nothing in the photo either: lighting/position, keep the live hints
+        _photoProbeDone = false;
+        _lastStreamFace = DateTime.now();
+      }
+    } catch (e) {
+      debugPrint('face capture: photo probe failed: $e');
+      if (!_closed && c.value.isInitialized && !c.value.isStreamingImages) {
+        try {
+          await c.startImageStream(_onFrame);
+        } catch (_) {}
+      }
+    }
+  }
+
+  /// Fallback for phones whose live frames the detector cannot read: run the same challenge on back-to-back photos.
+  Future<void> _photoLoop() async {
+    while (!_closed && mounted && _photoMode && _step.index < _Step.capturing.index) {
+      try {
+        final faces = await _detectOnPhoto();
+        if (faces == null || _closed || !mounted || _step.index >= _Step.capturing.index) break;
+        _evaluate(faces, null);
+      } on CameraException catch (e) {
+        debugPrint('face capture: photo loop error: ${e.code}');
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    }
+  }
+
+  void _evaluate(List<Face> faces, double? uprightWidth) {
     final before = (_step, _hint);
     if (faces.isEmpty) {
       if (_step != _Step.center) {
@@ -181,10 +294,8 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
       _restartChallenge('Only one person should be in the frame');
     } else {
       final f = faces.first;
-      final rotated =
-          meta.rotation == InputImageRotation.rotation90deg || meta.rotation == InputImageRotation.rotation270deg;
-      final uprightWidth = rotated ? meta.size.height : meta.size.width;
-      final sizeRatio = f.boundingBox.width / uprightWidth;
+      // photos are larger than the preview stream and their size is not known here: skip the distance check
+      final sizeRatio = uprightWidth == null ? 1.0 : f.boundingBox.width / uprightWidth;
       final yaw = f.headEulerAngleY ?? 0;
       final left = f.leftEyeOpenProbability, right = f.rightEyeOpenProbability;
       final eyesOpen = left != null && right != null && left > 0.6 && right > 0.6;
@@ -274,30 +385,29 @@ class _FaceCaptureScreenState extends State<FaceCaptureScreen> {
     });
   }
 
-  /// CameraImage -> ML Kit input. Android streams NV21 (single plane), iOS BGRA8888. App is portrait-locked
-  /// here, so the rotation is just the sensor orientation.
+  /// CameraImage -> ML Kit input. Android: NV21 rebuilt from whatever the phone delivers (one packed plane, one
+  /// plane with row padding, or three YUV_420_888 planes); iOS: BGRA8888. The screen is portrait-locked, so the
+  /// rotation is just the sensor orientation.
   InputImage? _toInputImage(CameraImage image, CameraDescription cam) {
     final rotation = InputImageRotationValue.fromRawValue(cam.sensorOrientation);
     if (rotation == null) return null;
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
-    final format = ios ? InputImageFormat.bgra8888 : InputImageFormat.nv21;
-    final Uint8List bytes;
-    if (image.planes.length == 1) {
-      bytes = image.planes.first.bytes;
-    } else {
-      final b = BytesBuilder(copy: false);
-      for (final p in image.planes) {
-        b.add(p.bytes);
-      }
-      bytes = b.toBytes();
+    if (!_loggedLayout) {
+      _loggedLayout = true;
+      debugPrint(
+        'face capture: ${image.width}x${image.height} sensor=${cam.sensorOrientation} planes='
+        '${[for (final p in image.planes) '${p.bytes.length}/row${p.bytesPerRow}/px${p.bytesPerPixel}']}',
+      );
     }
+    final bytes = ios ? image.planes.first.bytes : nv21Bytes(image.width, image.height, image.planes);
+    if (bytes == null) return null;
     return InputImage.fromBytes(
       bytes: bytes,
       metadata: InputImageMetadata(
         size: Size(image.width.toDouble(), image.height.toDouble()),
         rotation: rotation,
-        format: format,
-        bytesPerRow: image.planes.first.bytesPerRow,
+        format: ios ? InputImageFormat.bgra8888 : InputImageFormat.nv21,
+        bytesPerRow: ios ? image.planes.first.bytesPerRow : image.width,
       ),
     );
   }
