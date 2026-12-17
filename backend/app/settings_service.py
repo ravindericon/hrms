@@ -27,6 +27,8 @@ DEFAULTS: dict = {
     "payroll_generate_hour": 9,
     "salary_credit_day": 7,
     "payroll_auto_mark_paid": True,
+    # new employees can register themselves from the mobile app (they start as pending KYC until HR activates them)
+    "self_onboarding_enabled": True,
 }
 
 

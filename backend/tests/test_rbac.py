@@ -6,7 +6,9 @@ from fastapi.routing import APIRoute
 from app.main import app
 from tests.conftest import PW, kiosk_h
 
-PUBLIC = {("/health", "GET"), ("/api/auth/login", "POST")}
+# self-onboarding is public by design (rate limited, switchable via the self_onboarding_enabled setting)
+PUBLIC = {("/health", "GET"), ("/api/auth/login", "POST"),
+          ("/api/onboarding/branches", "GET"), ("/api/onboarding/register", "POST")}
 
 
 def test_every_endpoint_requires_authentication(client, world):

@@ -31,6 +31,10 @@ class AuthController extends Notifier<AuthState> {
     state = UserSession(await _repo.login(email, password));
   }
 
+  Future<void> register(Map<String, dynamic> body) async {
+    state = UserSession(await _repo.register(body));
+  }
+
   Future<void> activateDevice(String key) async {
     state = DeviceSession(await _repo.activateDevice(key));
   }

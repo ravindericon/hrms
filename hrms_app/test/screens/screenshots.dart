@@ -26,6 +26,8 @@ import 'package:hrms_app/features/self_service/data/my_models.dart';
 import 'package:hrms_app/features/social/presentation/feed_screen.dart';
 import 'package:hrms_app/features/social/presentation/people_screen.dart';
 import 'package:hrms_app/features/social/presentation/staff_shell.dart';
+import 'package:hrms_app/features/onboarding/presentation/pending_approval_screen.dart';
+import 'package:hrms_app/features/onboarding/presentation/register_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/sync_engine_test.dart' show MemoryOutboxStore;
@@ -71,6 +73,9 @@ void main() {
   setUpAll(loadFonts);
 
   final me = MyProfile.fromJson(fixture('me') as Map<String, dynamic>);
+  final pendingJson = jsonDecode(jsonEncode(fixture('me'))) as Map<String, dynamic>;
+  (pendingJson['staff'] as Map)['status'] = 'pending_kyc';
+  final pending = MyProfile.fromJson(pendingJson);
   final profileId = (fixture('profile') as Map)['id'] as String;
   final screens = <String, Widget>{
     'login': const LoginScreen(),
@@ -83,6 +88,10 @@ void main() {
     'leave': const MyLeaveScreen(),
     'apply_leave': const ApplyLeaveScreen(),
     'documents': const DocumentsScreen(),
+    'register_1': const RegisterScreen(),
+    'register_2': const RegisterScreen(),
+    'register_3': const RegisterScreen(),
+    'pending': PendingApprovalScreen(me: pending),
   };
 
   for (final e in screens.entries) {
@@ -102,6 +111,29 @@ void main() {
       ));
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 200));
+      }
+      if (e.key == 'register_2' || e.key == 'register_3') {
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'Ravi Kumar');
+        await tester.enterText(fields.at(1), '9876543210');
+        await tester.enterText(fields.at(2), 'ravi@company.com');
+        await tester.tap(find.text('Continue'));
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+        if (e.key == 'register_3') {
+          await tester.tap(find.text('Mumbai Branch'));
+          await tester.pump();
+          await tester.enterText(find.byType(TextFormField).at(2), 'secret123');
+          await tester.enterText(find.byType(TextFormField).at(3), 'secret123');
+          await tester.tap(find.text('Continue'));
+          for (var i = 0; i < 6; i++) {
+            await tester.pump(const Duration(milliseconds: 200));
+          }
+        } else {
+          await tester.tap(find.text('Head Office - Noida'));
+          await tester.pump();
+        }
       }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/${e.key}.png'));
       await tester.pumpWidget(const SizedBox());

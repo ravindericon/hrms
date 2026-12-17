@@ -6,6 +6,7 @@ import '../features/auth/application/auth_controller.dart';
 import '../features/auth/domain/auth_models.dart';
 import '../features/auth/presentation/device_activation_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
+import '../features/onboarding/presentation/register_screen.dart';
 import '../features/home/presentation/kiosk_home_screen.dart';
 import '../features/hr/presentation/attendance_calendar_screen.dart';
 import '../features/social/presentation/people_screen.dart';
@@ -43,13 +44,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       return switch (auth) {
         AuthLoading() => loc == '/splash' ? null : '/splash',
-        SignedOut() => loc == signInPath ? null : signInPath,
-        _ => (loc == '/splash' || loc == signInPath) ? '/' : null,
+        SignedOut() => (loc == signInPath || loc == '/register') ? null : signInPath,
+        _ => (loc == '/splash' || loc == signInPath || loc == '/register') ? '/' : null,
       };
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const _Splash()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/activate', builder: (_, _) => const DeviceActivationScreen()),
       GoRoute(path: '/', builder: (_, _) => config.isKiosk ? const KioskHomeScreen() : const MobileEntry()),
       GoRoute(path: '/sync', builder: (_, _) => const SyncStatusScreen()),

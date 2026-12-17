@@ -6,6 +6,7 @@ import '../../../core/sync/sync_providers.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../home/presentation/mobile_home_screen.dart';
 import '../data/self_service_repository.dart';
+import '../../onboarding/presentation/pending_approval_screen.dart';
 import '../../social/presentation/staff_shell.dart';
 
 /// Mobile `/`: a staff login gets the self-service home; any other login (supervisor...) the capability tiles.
@@ -27,6 +28,8 @@ class _MobileEntryState extends ConsumerState<MobileEntry> {
   Widget build(BuildContext context) {
     final profile = ref.watch(myProfileProvider);
     return switch (profile) {
+      // self-registered and not yet activated by HR: joining checklist instead of the punch home
+      AsyncData(value: final me?) when me.status == 'pending_kyc' => PendingApprovalScreen(me: me),
       AsyncData(value: final me?) => StaffShell(me: me),
       AsyncData() => const MobileHomeScreen(),
       AsyncError(:final error) => Scaffold(

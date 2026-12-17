@@ -20,6 +20,25 @@ class AuthRepository {
   Future<AuthUser> login(String email, String password) async {
     final res =
         await _api.post('/auth/login', body: {'email': email.trim(), 'password': password}) as Map<String, dynamic>;
+    return _startSession(res);
+  }
+
+  // ---------- mobile: self-onboarding (no login yet) ----------
+
+  /// Branches a new employee can pick: `[{id, code, name}]`.
+  Future<List<({String id, String code, String name})>> onboardingBranches() async {
+    final rows = await _api.get('/onboarding/branches') as List;
+    return [
+      for (final r in rows.cast<Map<String, dynamic>>())
+        (id: r['id'] as String, code: r['code'] as String, name: r['name'] as String),
+    ];
+  }
+
+  /// Creates the employee (pending KYC) with their face, and signs straight in.
+  Future<AuthUser> register(Map<String, dynamic> body) async =>
+      _startSession(await _api.post('/onboarding/register', body: body) as Map<String, dynamic>);
+
+  Future<AuthUser> _startSession(Map<String, dynamic> res) async {
     final token = res['token'] as String;
     final user = AuthUser.fromJson(res['user'] as Map<String, dynamic>);
     _creds.current = BearerCredentials(token);

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
@@ -186,7 +187,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   const Text(
-                                    'Use the login given by your supervisor.',
+                                    'Use your work email and password.',
                                     style: TextStyle(color: Brand.inkSoft),
                                   ),
                                   const SizedBox(height: 24),
@@ -249,7 +250,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           : const Text('Sign in'),
                                     ),
                                   ),
-                                  const SizedBox(height: 28),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Text('New employee?', style: TextStyle(color: Brand.inkSoft)),
+                                      TextButton(
+                                        onPressed: _busy ? null : () => context.push('/register'),
+                                        child: const Text('Create your account'),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
                                   const Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [

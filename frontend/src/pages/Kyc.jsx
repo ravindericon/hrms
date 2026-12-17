@@ -15,15 +15,18 @@ export default function Kyc() {
 
   return (
     <Page title="KYC & Document Tracking" actions={<StationSelect value={station} onChange={setStation} />}>
-      <Card title={`Awaiting KYC completion${pending.data ? ` (${pending.data.total})` : ""}`}>
+      <Card title={`New joiners awaiting KYC${pending.data ? ` (${pending.data.total})` : ""}`}>
         <ErrorNote error={pending.error} />
         <Table
           rows={pending.data?.items}
-          empty="No staff awaiting KYC"
+          empty="No one is waiting - new employees who sign up in the app appear here"
           onRow={(r) => nav(`/staff/${r.id}`)}
           columns={[
             { title: "Code", key: "employee_code" },
             { title: "Name", key: "name" },
+            { title: "Mobile", key: "contact_number" },
+            { title: "Source", render: (r) => (r.enrolled_via === "mobile_self_onboard" ? <span className="badge warn">Self-registered (app)</span> : r.enrolled_via) },
+            { title: "Registered", render: (r) => (r.created_at ? new Date(r.created_at).toLocaleDateString("en-IN") : "-") },
             { title: "Face", render: (r) => (r.has_face_template ? "enrolled" : "missing") },
             { title: "Status", render: (r) => <Status value={r.status} /> },
           ]}
