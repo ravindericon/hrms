@@ -142,8 +142,8 @@ class _Splash extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           const Text(
-            'Empvanta',
-            style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.5),
+            'Empvanta HRMS',
+            style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5),
           ),
           const SizedBox(height: 6),
           const Text('Attendance  ·  Leave  ·  Payroll', style: TextStyle(color: Color(0xFFAAB2C0), fontSize: 13)),

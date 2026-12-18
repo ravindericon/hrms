@@ -51,7 +51,7 @@ function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">Empvanta</div>
+        <div className="brand">Empvanta HRMS</div>
         <nav>
           {NAV.filter((n) => allowed(n.cap)).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? "active" : "")}>

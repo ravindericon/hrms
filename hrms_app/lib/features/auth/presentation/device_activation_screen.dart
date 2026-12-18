@@ -68,7 +68,7 @@ class _DeviceActivationScreenState extends ConsumerState<DeviceActivationScreen>
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Enter the device key from the Empvanta dashboard (Configuration → Devices). It is shown only once.',
+                    'Enter the device key from the Empvanta HRMS dashboard (Configuration → Devices). It is shown only once.',
                     textAlign: TextAlign.center,
                   ),
                   if (notice != null) ...[const SizedBox(height: 16), Text(notice, textAlign: TextAlign.center)],
