@@ -180,3 +180,26 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
     p = Principal(scope=resolve_scope(db, user), caps=set(user.role_obj.capabilities or []), user=user)
     return {"token": create_token(str(user.id)), "user": user_payload(p), "employee_code": s.employee_code,
             "status": s.status}
+
+
+class PublicDeletionIn(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    reason: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/deletion-request")
+def public_deletion_request(body: PublicDeletionIn, request: Request, db: Session = Depends(get_db)):
+    """Web form for people who no longer have the app (Play Store requirement). Always answers the same way, so it
+    cannot be used to find out who has an account."""
+    _rate_limit(request)
+    email = body.email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    staff = db.query(Staff).filter(Staff.user_id == user.id).first() if user else None
+    if staff:
+        from app import automation_service
+        automation_service.request_account_deletion(db, staff, "web", body.reason)
+        write_log(db, f"self:{email}", "account_deletion_request", "Staff", staff.id, staff.station_id, body.reason)
+        db.commit()
+    return {"received": True,
+            "message": "If an account exists for this email, HR will delete it and its personal data within 30 days "
+                       "and confirm by email."}

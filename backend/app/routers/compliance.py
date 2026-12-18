@@ -18,6 +18,7 @@ KIND_LABELS = {
     "doc_expired": "Document expired", "doc_expiring": "Document expiring", "doc_rejected": "Document rejected",
     "kyc_pending": "KYC pending", "no_face": "No face enrolled", "repeat_absence": "Repeated absence",
     "repetitive_shift": "Repetitive shift", "repetitive_nozzle": "Repetitive nozzle", "audit_missed": "Missed spot checks",
+    "deletion_request": "Account deletion request",
 }
 
 

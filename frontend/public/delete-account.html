@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delete your account - Empvanta HRMS</title><link rel="stylesheet" href="/_page.css"></head>
+<body>
+<header><div class="wrap"><h1>Delete your Empvanta HRMS account</h1><p>Request deletion of your account and personal data</p></div></header>
+<main>
+<p><b>In the app:</b> open Empvanta HRMS → tap the <b>Account</b> icon (top right of the home screen) →
+<b>Delete my account</b>.</p>
+<p><b>Without the app:</b> enter the email you sign in with below. Your employer's HR team receives the request.</p>
+
+<form id="f">
+  <label for="email">Login email</label>
+  <input id="email" type="email" required autocomplete="email" placeholder="you@company.com">
+  <label for="reason">Reason (optional)</label>
+  <textarea id="reason" rows="3" maxlength="300"></textarea>
+  <button type="submit">Request deletion</button>
+</form>
+<p id="msg" class="note" style="display:none"></p>
+
+<h2>What is deleted</h2>
+<p>Within 30 days: your login, face template and photos, uploaded documents, profile details, and feed posts,
+comments and reactions.</p>
+<h2>What is kept, and for how long</h2>
+<p>Attendance, leave and payroll records that labour and tax laws require your employer to keep (generally up to 8
+years). They are deleted when that period ends. Audit-log entries of who changed what are kept for the same period.</p>
+<p>Questions: <a href="mailto:[privacy@yourcompany.com]">[privacy@yourcompany.com]</a></p>
+</main>
+<footer>© 2026 [Company legal name] · <a href="/privacy.html">Privacy policy</a></footer>
+<script>
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('msg');
+  msg.style.display = 'block';
+  msg.textContent = 'Sending…';
+  try {
+    const r = await fetch('/api/onboarding/deletion-request', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: document.getElementById('email').value, reason: document.getElementById('reason').value || null }),
+    });
+    const d = await r.json();
+    msg.textContent = r.ok ? d.message : (d.detail?.[0]?.msg || d.detail || 'Could not send the request. Try again later.');
+  } catch { msg.textContent = 'Could not send the request. Check your connection and try again.'; }
+});
+</script>
+</body></html>

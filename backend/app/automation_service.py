@@ -167,7 +167,8 @@ def job_compliance(db: Session, today: date) -> dict:
                 a.status = "open"
                 raised += 1
     for key, a in existing.items():
-        if key not in found and a.status == "open":
+        # only conditions this job detects are auto-cleared (e.g. account-deletion requests wait for HR)
+        if key not in found and a.status == "open" and a.kind in AUTO_KINDS:
             a.status, a.resolved_by, a.resolved_at = "cleared", "system", datetime.now(timezone.utc)
             cleared += 1
     db.commit()
@@ -184,6 +185,27 @@ def job_demo_data(db: Session, today: date) -> dict:
     n = seed_hr_demo.backfill_attendance(db, shifts, keep_shifts=True)
     db.commit()
     return {"demo_punches": n}
+
+
+AUTO_KINDS = {"doc_expired", "doc_expiring", "doc_rejected", "kyc_pending", "no_face", "repeat_absence",
+              "repetitive_shift", "repetitive_nozzle", "audit_missed"}
+
+
+def request_account_deletion(db: Session, staff: Staff, via: str, reason: str | None) -> ComplianceAlert:
+    """Employee asked for their account and data to be deleted (Play Store requirement). Raised as a high-severity
+    alert for HR, who delete what is not under a legal retention duty and resolve the alert with a note."""
+    today = today_ist()
+    key = f"deletion:{staff.id}"
+    a = db.query(ComplianceAlert).filter(ComplianceAlert.key == key).first()
+    title = f"{staff.name} asked to delete their account and data"
+    detail = {"via": via, "reason": (reason or "")[:300], "requested_on": str(today)}
+    if a is None:
+        a = ComplianceAlert(key=key, kind="deletion_request", severity="high", station_id=staff.station_id,
+                            staff_id=staff.id, title=title, detail=detail, status="open", first_seen=today, last_seen=today)
+        db.add(a)
+    else:
+        a.status, a.title, a.detail, a.last_seen = "open", title, detail, today
+    return a
 
 
 RUNNERS = {"roster": job_roster, "muster": job_muster, "compliance": job_compliance, "demo_data": job_demo_data}

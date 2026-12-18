@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/location/location_service.dart';
 import '../../../core/sync/sync_providers.dart';
-import '../../auth/application/auth_controller.dart';
 import '../../hr/data/hr_models.dart';
 import '../../hr/data/hr_repository.dart';
 import '../../leave/data/leave_repository.dart';
@@ -19,6 +18,7 @@ import '../data/my_models.dart';
 import '../data/self_service_repository.dart';
 import '../data/spot_check_watcher.dart';
 import 'formatting.dart';
+import 'account_sheet.dart';
 import 'location_check.dart';
 import 'manager_card.dart';
 
@@ -284,9 +284,9 @@ class _HeaderState extends ConsumerState<_Header> {
                       ),
                       const SizedBox(width: 8),
                       _HeaderIcon(
-                        tooltip: 'Sign out',
-                        onTap: () => ref.read(authControllerProvider.notifier).signOut(),
-                        child: const Icon(Icons.logout_rounded, color: Colors.white, size: 21),
+                        tooltip: 'Account',
+                        onTap: () => showAccountSheet(context, ref),
+                        child: const Icon(Icons.manage_accounts_rounded, color: Colors.white, size: 21),
                       ),
                       const SizedBox(width: 8),
                     ],

@@ -464,3 +464,22 @@ def query_my_payslip(slip_id: uuid.UUID, body: QueryIn, db: Session = Depends(ge
     write_log(db, p.actor, "payslip_query", "Payslip", slip.id, s.station_id, body.text)
     db.commit()
     return ps.slip_dict(db, slip, s)
+
+
+# ---------------------------------------------------------------- account deletion (Play Store requirement)
+class DeletionIn(BaseModel):
+    reason: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/deletion-request")
+def request_deletion(body: DeletionIn, db: Session = Depends(get_db), p: Principal = Depends(require_user("self.attendance"))):
+    """Ask HR to delete my account and personal data. HR completes it (and keeps only records the law requires)."""
+    from app import automation_service
+    s = my_staff(db, p)
+    automation_service.request_account_deletion(db, s, "app", body.reason)
+    write_log(db, p.actor, "account_deletion_request", "Staff", s.id, s.station_id, body.reason)
+    db.commit()
+    return {"requested": True,
+            "message": "Your request has been sent to HR. Your account and personal data will be deleted within 30 days, "
+                       "except records the law requires us to keep (attendance, payroll), which are deleted when that "
+                       "period ends."}

@@ -92,3 +92,23 @@ def test_rate_limit(client, world, fake_face):
                                                               image_base64=f"{500 + i}" + "x" * 200)).status_code
              for i in range(12)]
     assert codes[:10] == [201] * 10 and codes[10:] == [429, 429]
+
+
+def test_account_deletion_request_in_app_and_on_web(client, world, fake_face, auth):
+    from app.models import ComplianceAlert
+    out = client.post("/api/onboarding/register", json=body(world)).json()
+    h = {"Authorization": f"Bearer {out['token']}"}
+    r = client.post("/api/me/deletion-request", json={"reason": "Leaving the company"}, headers=h)
+    assert r.status_code == 200 and r.json()["requested"] is True
+    # web form: same answer whether or not the email exists (no account enumeration)
+    known = client.post("/api/onboarding/deletion-request", json={"email": "ravi.new@t.io"}).json()
+    unknown = client.post("/api/onboarding/deletion-request", json={"email": "nobody@t.io"}).json()
+    assert known == unknown
+    with SessionLocal() as db:
+        a = db.query(ComplianceAlert).filter(ComplianceAlert.kind == "deletion_request").one()
+        assert a.status == "open" and a.severity == "high" and a.detail["via"] == "web"
+    # HR sees it, and the nightly compliance run does not auto-clear it
+    adm = auth("admin@t.io")
+    client.post("/api/automation/compliance/run", headers=adm)
+    items = client.get("/api/compliance/alerts", params={"kind": "deletion_request"}, headers=adm).json()["items"]
+    assert len(items) == 1 and items[0]["kind_label"] == "Account deletion request"

@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
-import '../../auth/application/auth_controller.dart';
 import '../../hr/data/hr_repository.dart';
 import '../../self_service/data/my_models.dart';
 import '../../self_service/data/self_service_repository.dart';
+import '../../self_service/presentation/account_sheet.dart';
 
 /// Home for a self-registered employee until HR activates them: what is done, what is left (upload an ID document),
 /// and HR's verification. Pull down (or tap Check status) to see if they've been activated.
@@ -47,9 +47,9 @@ class PendingApprovalScreen extends ConsumerWidget {
                     children: [
                       const Spacer(),
                       IconButton(
-                        tooltip: 'Sign out',
-                        icon: const Icon(Icons.logout, color: Color(0xFFAAB2C0)),
-                        onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+                        tooltip: 'Account',
+                        icon: const Icon(Icons.manage_accounts_rounded, color: Color(0xFFAAB2C0)),
+                        onPressed: () => showAccountSheet(context, ref),
                       ),
                     ],
                   ),

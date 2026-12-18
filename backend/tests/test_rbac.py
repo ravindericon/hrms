@@ -8,7 +8,8 @@ from tests.conftest import PW, kiosk_h
 
 # self-onboarding is public by design (rate limited, switchable via the self_onboarding_enabled setting)
 PUBLIC = {("/health", "GET"), ("/api/auth/login", "POST"),
-          ("/api/onboarding/branches", "GET"), ("/api/onboarding/register", "POST")}
+          ("/api/onboarding/branches", "GET"), ("/api/onboarding/register", "POST"),
+          ("/api/onboarding/deletion-request", "POST")}
 
 
 def test_every_endpoint_requires_authentication(client, world):
