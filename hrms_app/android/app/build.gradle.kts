@@ -12,7 +12,7 @@ val keystoreProperties = java.util.Properties().apply {
 }
 
 android {
-    namespace = "com.hrms.hrms_app"
+    namespace = "com.targeticon.empvantahrms"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -23,7 +23,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.hrms.hrms_app"
+        applicationId = "com.targeticon.empvantahrms"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 28 // Android 9+: Phase 2 kiosk minimum (docs/phase2-api-contract.md)

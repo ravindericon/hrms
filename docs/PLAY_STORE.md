@@ -18,7 +18,7 @@ What is already done in the code:
 | Decision | Recommendation |
 |---|---|
 | **Developer account type** | **Organisation** (your company). A *personal* account must run a closed test with **12+ testers for 14 days** before it may publish to production, and shows your personal name and address. An organisation account needs a **D-U-N-S number** (free from Dun & Bradstreet, about 1–2 weeks). |
-| **Package name** (permanent, can never change after the first upload) | Currently `com.hrms.hrms_app` (generic, may already be taken). Use one under your own domain, e.g. **`com.targeticon.empvantahrms`**. Changing it is one line in `android/app/build.gradle.kts` (`applicationId`). Decide **before** the first upload. |
+| **Package name** (permanent, can never change after the first upload) | **`com.targeticon.empvantahrms`** (set in `android/app/build.gradle.kts`; iOS bundle id is the same). |
 | **Brand name** | "Empvanta" is the name of a real company/website. Publish under it **only if** you own it or have written permission. Otherwise Play can remove the app for impersonation (Metadata / Impersonation policy). |
 | **Production server** | The listing must point to a server that stays up 24×7 (Render "Standard" is fine). Turn **`SEED_DEMO` off** in production so demo data is not created, and change the default demo passwords. |
 
