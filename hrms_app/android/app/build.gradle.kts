@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -6,9 +9,9 @@ plugins {
 
 // Play Store upload key: android/key.properties (git-ignored), see docs/PLAY_STORE.md. Without it release builds are
 // signed with the debug key - fine for sideloading, rejected by Play.
-val keystoreProperties = java.util.Properties().apply {
+val keystoreProperties = Properties().apply {
     val f = rootProject.file("key.properties")
-    if (f.exists()) f.inputStream().use { load(it) }
+    if (f.exists()) FileInputStream(f).use { stream -> load(stream) }
 }
 
 android {
