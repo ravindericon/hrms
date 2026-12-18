@@ -1,0 +1,1 @@
+{"id": "c8480691-dbd2-48ba-9b34-c5a80bb19f04", "name": "Priya Sharma", "email": "hr@hrms.test", "role": "hr_manager", "role_label": "HR Manager", "scope_level": "station", "capabilities": ["kyc.verify", "self.attendance", "staff.read", "staff.write"], "scope": {"global": false, "station_ids": ["49d0191f-a905-4677-9476-128cccac33b4"], "vendor_id": null}}

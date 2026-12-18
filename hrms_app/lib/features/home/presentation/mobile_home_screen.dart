@@ -6,6 +6,7 @@ import '../../../core/sync/sync_providers.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/auth_models.dart';
 import '../../leave/data/leave_repository.dart';
+import '../../kyc/presentation/kyc_screens.dart';
 import '../../leave/presentation/team_leave_screen.dart';
 import '../../sync_status/presentation/sync_status_chip.dart';
 
@@ -65,6 +66,7 @@ class _MobileHomeScreenState extends ConsumerState<MobileHomeScreen> {
               ref.invalidate(teamSummaryProvider);
             },
           ),
+          const NewJoinersTile(),
           const SizedBox(height: 8),
           GridView.count(
             crossAxisCount: 2,

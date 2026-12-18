@@ -28,6 +28,7 @@ import 'package:hrms_app/features/social/presentation/people_screen.dart';
 import 'package:hrms_app/features/social/presentation/staff_shell.dart';
 import 'package:hrms_app/features/onboarding/presentation/pending_approval_screen.dart';
 import 'package:hrms_app/features/onboarding/presentation/register_screen.dart';
+import 'package:hrms_app/features/kyc/presentation/kyc_screens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/sync_engine_test.dart' show MemoryOutboxStore;
@@ -50,9 +51,11 @@ class FakeLocation extends LocationService {
       const GpsFix(lat: 28.6201, lon: 77.3801, accuracyM: 8);
 }
 
+var authFixture = 'user';
+
 class FakeAuth extends AuthController {
   @override
-  AuthState build() => UserSession(AuthUser.fromJson(fixture('user') as Map<String, dynamic>));
+  AuthState build() => UserSession(AuthUser.fromJson(fixture(authFixture) as Map<String, dynamic>));
 }
 
 Future<void> loadFonts() async {
@@ -92,10 +95,14 @@ void main() {
     'register_2': const RegisterScreen(),
     'register_3': const RegisterScreen(),
     'pending': PendingApprovalScreen(me: pending),
+    'hr_home': StaffShell(me: me),
+    'kyc_list': const NewJoinersScreen(),
+    'kyc_detail': const JoinerDetailScreen(id: 'j1'),
   };
 
   for (final e in screens.entries) {
     testWidgets(e.key, (tester) async {
+      authFixture = e.key.startsWith('kyc') || e.key == 'hr_home' ? 'user_hr' : 'user';
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 2.625;
       addTearDown(tester.view.reset);

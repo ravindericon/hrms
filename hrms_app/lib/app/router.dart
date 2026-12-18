@@ -7,6 +7,7 @@ import '../features/auth/domain/auth_models.dart';
 import '../features/auth/presentation/device_activation_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/onboarding/presentation/register_screen.dart';
+import '../features/kyc/presentation/kyc_screens.dart';
 import '../features/home/presentation/kiosk_home_screen.dart';
 import '../features/hr/presentation/attendance_calendar_screen.dart';
 import '../features/social/presentation/people_screen.dart';
@@ -70,6 +71,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => ProfileScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(path: '/documents', builder: (_, _) => const DocumentsScreen()),
+      // HR: new joiners waiting for KYC (documents + activation)
+      GoRoute(path: '/kyc', builder: (_, _) => const NewJoinersScreen()),
+      GoRoute(
+        path: '/kyc/:id',
+        builder: (_, state) => JoinerDetailScreen(id: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/payslips', builder: (_, _) => const PayslipsScreen()),
       GoRoute(
         path: '/payslips/:id',

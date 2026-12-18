@@ -12,6 +12,8 @@ import '../../auth/application/auth_controller.dart';
 import '../../hr/data/hr_models.dart';
 import '../../hr/data/hr_repository.dart';
 import '../../leave/data/leave_repository.dart';
+import '../../kyc/data/kyc_repository.dart';
+import '../../kyc/presentation/kyc_screens.dart';
 import '../../leave/presentation/team_leave_screen.dart';
 import '../data/my_models.dart';
 import '../data/self_service_repository.dart';
@@ -50,6 +52,7 @@ class StaffHomeScreen extends ConsumerWidget {
             ref.invalidate(myLocationProvider(me));
             ref.invalidate(myProfileProvider);
             ref.invalidate(teamSummaryProvider);
+            ref.invalidate(pendingJoinersProvider);
             await ref.read(spotCheckWatcherProvider.notifier).refresh();
             await ref.read(myProfileProvider.future);
           },
@@ -147,6 +150,7 @@ class StaffHomeScreen extends ConsumerWidget {
                         ref.invalidate(teamSummaryProvider);
                       },
                     ),
+                    const NewJoinersTile(),
                     const SizedBox(height: 16),
                     const _SectionTitle('My manager'),
                     ManagerCard(manager: me.manager),
