@@ -15,7 +15,14 @@ body { margin: 0; font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", R
 h1 { font-size: 22px; margin: 0; } h3 { margin: 0; font-size: 15px; }
 .shell { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
 .sidebar { background: var(--side); color: var(--side-ink); display: flex; flex-direction: column; padding: 16px 12px; position: sticky; top: 0; height: 100vh; }
-.brand { font-weight: 700; font-size: 18px; color: #fff; padding: 4px 10px 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 19px; color: #fff; padding: 4px 10px 16px; }
+.brand img { border-radius: 7px; flex: none; }
+.brand b { font-weight: 800; } .brand-vanta { color: #34D399; font-weight: 500; }
+.brand small { display: block; font-size: 10px; letter-spacing: 2px; color: #B7C0DE; font-weight: 600; margin-top: -2px; }
+.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.login-brand img { border-radius: 10px; }
+.lb-emp { font-size: 28px; font-weight: 800; color: #13235B; } .lb-vanta { font-size: 28px; font-weight: 500; color: #0E9F6E; }
+.lb-tag { font-size: 10px; letter-spacing: 2px; color: var(--muted); font-weight: 600; }
 .sidebar nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
 .sidebar nav a { color: var(--side-ink); text-decoration: none; padding: 8px 10px; border-radius: 6px; }
 .sidebar nav a:hover { background: rgba(255,255,255,.08); }

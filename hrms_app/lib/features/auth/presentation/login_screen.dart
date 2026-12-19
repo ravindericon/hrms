@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/brand_mark.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../application/auth_controller.dart';
@@ -91,28 +92,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             mainAxisAlignment: MainAxisAlignment.end,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 56,
-                                height: 56,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(colors: [Color(0xFF38BDF8), Brand.blueDark]),
-                                  borderRadius: BorderRadius.circular(18),
-                                  boxShadow: Brand.glowBlue,
-                                ),
-                                child: Stack(
-                                  children: [
-                                    const Center(child: Icon(Icons.fingerprint, color: Colors.white, size: 30)),
-                                    Positioned(
-                                      right: 7,
-                                      top: 7,
-                                      child: Container(
-                                        width: 9,
-                                        height: 9,
-                                        decoration: const BoxDecoration(color: Brand.gold, shape: BoxShape.circle),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              Row(
+                                children: [
+                                  BrandMark(size: keyboard ? 48 : 56, onDark: true),
+                                  const SizedBox(width: 12),
+                                  BrandWordmark(fontSize: keyboard ? 24 : 28),
+                                ],
                               ),
                               SizedBox(height: keyboard ? 12 : 20),
                               Text(
@@ -258,21 +243,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       TextButton(
                                         onPressed: _busy ? null : () => context.push('/register'),
                                         child: const Text('Create your account'),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 14),
-                                  const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.lock_outline, size: 14, color: Brand.muted),
-                                      SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          'Your data is encrypted and stays with your company',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(color: Brand.muted, fontSize: 12),
-                                        ),
                                       ),
                                     ],
                                   ),

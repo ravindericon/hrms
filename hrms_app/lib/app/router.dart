@@ -27,6 +27,7 @@ import '../features/self_service/presentation/spot_check_screen.dart';
 import '../features/sync_status/presentation/sync_status_screen.dart';
 import '../shared/widgets/placeholder_screen.dart';
 import 'app_config.dart';
+import 'brand_mark.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final config = ref.watch(appConfigProvider);
@@ -130,28 +131,25 @@ class _Splash extends StatelessWidget {
 
   @override
   // Same navy + logo as the native launch screen, so the hand-over from the OS splash is seamless.
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFF14181F),
+  Widget build(BuildContext context) => const Scaffold(
+    backgroundColor: BrandLogo.navy,
     body: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: Image.asset('assets/branding/icon_rounded_1024.png', width: 92, height: 92),
+          BrandMark(size: 84, onDark: true),
+          SizedBox(height: 22),
+          BrandWordmark(fontSize: 36),
+          SizedBox(height: 8),
+          Text(
+            'HRMS · ATTENDANCE MANAGEMENT',
+            style: TextStyle(color: Color(0xFFB7C0DE), fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 2.2),
           ),
-          const SizedBox(height: 18),
-          const Text(
-            'Empvanta HRMS',
-            style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5),
-          ),
-          const SizedBox(height: 6),
-          const Text('Attendance  ·  Leave  ·  Payroll', style: TextStyle(color: Color(0xFFAAB2C0), fontSize: 13)),
-          const SizedBox(height: 36),
-          const SizedBox(
+          SizedBox(height: 36),
+          SizedBox(
             width: 22,
             height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.4, color: Color(0xFFF7B418)),
+            child: CircularProgressIndicator(strokeWidth: 2.4, color: BrandLogo.lightGreen),
           ),
         ],
       ),
