@@ -77,10 +77,9 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
         : leaveDaysExcludingHolidays(holidays, _range!.start, _range!.end);
     final days = count.days;
     final now = DateTime.now();
-    final upcoming = ([...holidays.where((h) => !h.date.isBefore(DateTime(now.year, now.month, now.day)))]
-          ..sort((a, b) => a.date.compareTo(b.date)))
-        .take(3)
-        .toList();
+    final upcoming = ([
+      ...holidays.where((h) => !h.date.isBefore(DateTime(now.year, now.month, now.day))),
+    ]..sort((a, b) => a.date.compareTo(b.date))).take(3).toList();
     final allHolidays = _range != null && days == 0;
     final over = t != null && t.limited && days > (t.remaining ?? 0);
     final reasonMissing = t != null && t.requiresReason && _reason.text.trim().isEmpty;
@@ -127,14 +126,16 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
                   ),
                 const SizedBox(height: 22),
                 const _Step(2, 'Dates'),
-                Row(children: [
-                  Expanded(child: _DateBox('From', _range?.start, onTap: _pickDates)),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Icon(Icons.arrow_forward_rounded, color: Brand.muted),
-                  ),
-                  Expanded(child: _DateBox('To', _range?.end, onTap: _pickDates)),
-                ]),
+                Row(
+                  children: [
+                    Expanded(child: _DateBox('From', _range?.start, onTap: _pickDates)),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Icon(Icons.arrow_forward_rounded, color: Brand.muted),
+                    ),
+                    Expanded(child: _DateBox('To', _range?.end, onTap: _pickDates)),
+                  ],
+                ),
                 if (_range != null) ...[
                   const SizedBox(height: 10),
                   _DurationBar(
@@ -164,7 +165,9 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
                   maxLines: 5,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: t?.code == 'sick' ? 'e.g. Fever, doctor advised rest' : 'e.g. Family function in my hometown',
+                    hintText: t?.code == 'sick'
+                        ? 'e.g. Fever, doctor advised rest'
+                        : 'e.g. Family function in my hometown',
                   ),
                 ),
                 if (_error != null)
@@ -172,11 +175,15 @@ class _ApplyLeaveScreenState extends ConsumerState<ApplyLeaveScreen> {
                     margin: const EdgeInsets.only(top: 4),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: Brand.dangerTint, borderRadius: BorderRadius.circular(14)),
-                    child: Row(children: [
-                      const Icon(Icons.error_outline, color: Brand.danger),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(_error!, style: const TextStyle(color: Brand.danger))),
-                    ]),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline, color: Brand.danger),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(_error!, style: const TextStyle(color: Brand.danger)),
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
@@ -192,17 +199,22 @@ class _Step extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(left: 2, bottom: 10),
-    child: Row(children: [
-      Container(
-        width: 24,
-        height: 24,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(color: Brand.ink, shape: BoxShape.circle),
-        child: Text('$n', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-      ),
-      const SizedBox(width: 10),
-      Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.2)),
-    ]),
+    child: Row(
+      children: [
+        Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(color: Brand.ink, shape: BoxShape.circle),
+          child: Text(
+            '$n',
+            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -0.2)),
+      ],
+    ),
   );
 }
 
@@ -218,39 +230,66 @@ class _TypeCard extends StatelessWidget {
     final none = b.limited && (b.remaining ?? 0) <= 0;
     return Opacity(
       opacity: none ? 0.5 : 1,
-      child: Material(
-        color: selected ? st.color.withValues(alpha: 0.08) : Colors.white,
-        shape: RoundedRectangleBorder(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
+          color: selected ? st.color : Colors.white,
           borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: selected ? st.color : Colors.transparent, width: 2),
+          border: Border.all(color: selected ? st.color : Brand.border, width: selected ? 2 : 1),
+          boxShadow: selected
+              ? [BoxShadow(color: st.color.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 6))]
+              : const [BoxShadow(color: Color(0x0A14181F), blurRadius: 8, offset: Offset(0, 2))],
         ),
-        elevation: selected ? 0 : 1.5,
-        shadowColor: const Color(0x1A14181F),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: none ? null : onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: st.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                child: Icon(st.icon, color: st.color, size: 22),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(shortLeaveName(b.name),
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(
-                    b.limited ? '${_fmt(b.remaining!)} left' : 'No limit',
-                    style: TextStyle(color: none ? Brand.danger : Brand.inkSoft, fontSize: 12.5),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: none ? null : onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: selected ? Colors.white : st.color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(st.icon, color: st.color, size: 22),
                   ),
-                ]),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 180),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: selected ? Colors.white : Brand.ink,
+                          ),
+                          child: Text(shortLeaveName(b.name), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                        Text(
+                          b.limited ? '${_fmt(b.remaining!)} left' : 'No limit',
+                          style: TextStyle(
+                            color: selected
+                                ? Colors.white.withValues(alpha: 0.85)
+                                : (none ? Brand.danger : Brand.inkSoft),
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (selected) const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                ],
               ),
-              if (selected) Icon(Icons.check_circle_rounded, color: st.color, size: 20),
-            ]),
+            ),
           ),
         ),
       ),
@@ -267,35 +306,62 @@ class _DateBox extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    elevation: 1.5,
-    shadowColor: const Color(0x1A14181F),
-    borderRadius: BorderRadius.circular(18),
-    child: InkWell(
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: const Duration(milliseconds: 180),
+    decoration: BoxDecoration(
+      color: date != null ? Brand.blueTint : Colors.white,
       borderRadius: BorderRadius.circular(18),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label.toUpperCase(),
-              style: const TextStyle(fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w700, color: Brand.muted)),
-          const SizedBox(height: 4),
-          if (date == null)
-            const Row(children: [
-              Icon(Icons.calendar_month_rounded, color: Brand.blue, size: 20),
-              SizedBox(width: 6),
-              Text('Pick date', style: TextStyle(color: Brand.blue, fontWeight: FontWeight.w700, fontSize: 15)),
-            ])
-          else ...[
-            Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-              Text('${date!.day}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-              const SizedBox(width: 6),
-              Text('${_mon[date!.month - 1]} ${date!.year}', style: const TextStyle(fontWeight: FontWeight.w600)),
-            ]),
-            Text(_wd[date!.weekday - 1], style: const TextStyle(color: Brand.inkSoft, fontSize: 12.5)),
-          ],
-        ]),
+      border: Border.all(color: date != null ? Brand.blue : Brand.border, width: date != null ? 2 : 1),
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 11,
+                  letterSpacing: 1.1,
+                  fontWeight: FontWeight.w700,
+                  color: Brand.muted,
+                ),
+              ),
+              const SizedBox(height: 4),
+              if (date == null)
+                const Row(
+                  children: [
+                    Icon(Icons.calendar_month_rounded, color: Brand.blue, size: 20),
+                    SizedBox(width: 6),
+                    Text(
+                      'Pick date',
+                      style: TextStyle(color: Brand.blue, fontWeight: FontWeight.w700, fontSize: 15),
+                    ),
+                  ],
+                )
+              else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '${date!.day}',
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+                    ),
+                    const SizedBox(width: 6),
+                    Text('${_mon[date!.month - 1]} ${date!.year}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ],
+                ),
+                Text(_wd[date!.weekday - 1], style: const TextStyle(color: Brand.inkSoft, fontSize: 12.5)),
+              ],
+            ],
+          ),
+        ),
       ),
     ),
   );
@@ -317,24 +383,31 @@ class _DurationBar extends StatelessWidget {
         color: bad ? Brand.dangerTint : Brand.blueTint,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(children: [
-        Icon(bad ? Icons.error_outline_rounded : Icons.timelapse_rounded, color: bad ? Brand.danger : Brand.blueDark),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(bad ? error! : formatDays(days),
-                style: TextStyle(fontWeight: FontWeight.w800, color: bad ? Brand.danger : Brand.ink, fontSize: 15)),
-            if (!bad && (holidays > 0 || after != null))
-              Text(
-                [
-                  if (holidays > 0) '$holidays holiday${holidays == 1 ? '' : 's'} not counted',
-                  if (after != null) '${after! == after!.roundToDouble() ? after!.toInt() : after} left after this',
-                ].join(' · '),
-                style: const TextStyle(color: Brand.inkSoft, fontSize: 12.5),
-              ),
-          ]),
-        ),
-      ]),
+      child: Row(
+        children: [
+          Icon(bad ? Icons.error_outline_rounded : Icons.timelapse_rounded, color: bad ? Brand.danger : Brand.blueDark),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  bad ? error! : formatDays(days),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: bad ? Brand.danger : Brand.ink, fontSize: 15),
+                ),
+                if (!bad && (holidays > 0 || after != null))
+                  Text(
+                    [
+                      if (holidays > 0) '$holidays holiday${holidays == 1 ? '' : 's'} not counted',
+                      if (after != null) '${after! == after!.roundToDouble() ? after!.toInt() : after} left after this',
+                    ].join(' · '),
+                    style: const TextStyle(color: Brand.inkSoft, fontSize: 12.5),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -347,39 +420,67 @@ class _HolidayList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: Brand.softShadow),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.inkSoft, fontSize: 13)),
-      const SizedBox(height: 8),
-      for (final h in items)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Row(children: [
-            Container(
-              width: 42,
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              decoration: BoxDecoration(color: Brand.goldTint, borderRadius: BorderRadius.circular(10)),
-              child: Column(children: [
-                Text('${h.date.day}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF6B4A00), height: 1.1)),
-                Text(_mon[h.date.month - 1],
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF6B4A00))),
-              ]),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(h.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(_wd[h.date.weekday - 1], style: const TextStyle(color: Brand.inkSoft, fontSize: 12)),
-              ]),
-            ),
-          ]),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      boxShadow: Brand.softShadow,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w700, color: Brand.inkSoft, fontSize: 13),
         ),
-    ]),
+        const SizedBox(height: 8),
+        for (final h in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(color: Brand.goldTint, borderRadius: BorderRadius.circular(10)),
+                  child: Column(
+                    children: [
+                      Text(
+                        '${h.date.day}',
+                        style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF6B4A00), height: 1.1),
+                      ),
+                      Text(
+                        _mon[h.date.month - 1],
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF6B4A00)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(h.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(_wd[h.date.weekday - 1], style: const TextStyle(color: Brand.inkSoft, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
   );
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.enabled, required this.busy, required this.label, required this.hint, this.onPressed});
+  const _BottomBar({
+    required this.enabled,
+    required this.busy,
+    required this.label,
+    required this.hint,
+    this.onPressed,
+  });
   final bool enabled;
   final bool busy;
   final String label;
@@ -394,24 +495,38 @@ class _BottomBar extends StatelessWidget {
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       boxShadow: [BoxShadow(color: Color(0x1414181F), blurRadius: 20, offset: Offset(0, -4))],
     ),
-    child: Row(children: [
-      Expanded(
-        child: Text(hint,
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            hint,
             maxLines: 2,
-            style: const TextStyle(fontWeight: FontWeight.w600, color: Brand.inkSoft, fontSize: 13)),
-      ),
-      const SizedBox(width: 12),
-      DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), boxShadow: enabled ? Brand.glowBlue : null),
-        child: FilledButton.icon(
-          onPressed: enabled ? onPressed : null,
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 52), padding: const EdgeInsets.symmetric(horizontal: 20)),
-          icon: busy
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Icon(Icons.send_rounded, size: 20),
-          label: Text(label),
+            style: const TextStyle(fontWeight: FontWeight.w600, color: Brand.inkSoft, fontSize: 13),
+          ),
         ),
-      ),
-    ]),
+        const SizedBox(width: 12),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(99),
+            boxShadow: enabled ? Brand.glowBlue : null,
+          ),
+          child: FilledButton.icon(
+            onPressed: enabled ? onPressed : null,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 52),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+            ),
+            icon: busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Icon(Icons.send_rounded, size: 20),
+            label: Text(label),
+          ),
+        ),
+      ],
+    ),
   );
 }

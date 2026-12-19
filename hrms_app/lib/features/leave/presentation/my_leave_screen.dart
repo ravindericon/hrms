@@ -71,12 +71,14 @@ class MyLeaveScreen extends ConsumerWidget {
           const Padding(
             padding: EdgeInsets.all(24),
             child: Center(
-              child: Column(children: [
-                Icon(Icons.event_available_rounded, size: 48, color: Brand.muted),
-                SizedBox(height: 8),
-                Text('No leave requests yet', style: TextStyle(fontWeight: FontWeight.w600)),
-                Text('Tap "Apply leave" to request time off', style: TextStyle(color: Brand.inkSoft, fontSize: 12.5)),
-              ]),
+              child: Column(
+                children: [
+                  Icon(Icons.event_available_rounded, size: 48, color: Brand.muted),
+                  SizedBox(height: 8),
+                  Text('No leave requests yet', style: TextStyle(fontWeight: FontWeight.w600)),
+                  Text('Tap "Apply leave" to request time off', style: TextStyle(color: Brand.inkSoft, fontSize: 12.5)),
+                ],
+              ),
             ),
           ),
         for (final l in m.requests) _RequestCard(l),
@@ -96,44 +98,69 @@ class _BalanceCard extends StatelessWidget {
     return Container(
       width: 156,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Brand.radius), boxShadow: Brand.softShadow),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: st.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-            child: Icon(st.icon, color: st.color, size: 19),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(Brand.radius),
+        boxShadow: Brand.softShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: st.color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(st.icon, color: st.color, size: 19),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  shortLeaveName(b.name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(shortLeaveName(b.name),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          const Spacer(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                b.limited ? _n(b.remaining!) : '∞',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: st.color, letterSpacing: -0.5),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                b.limited ? '/ ${_n(b.quota!)}' : 'no limit',
+                style: const TextStyle(color: Brand.inkSoft, fontSize: 12.5),
+              ),
+            ],
           ),
-        ]),
-        const Spacer(),
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text(b.limited ? _n(b.remaining!) : '∞',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: st.color, letterSpacing: -0.5)),
-          const SizedBox(width: 4),
-          Text(b.limited ? '/ ${_n(b.quota!)}' : 'no limit', style: const TextStyle(color: Brand.inkSoft, fontSize: 12.5)),
-        ]),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: LinearProgressIndicator(
-            value: frac,
-            minHeight: 6,
-            color: st.color,
-            backgroundColor: st.color.withValues(alpha: 0.12),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: frac,
+              minHeight: 6,
+              color: st.color,
+              backgroundColor: st.color.withValues(alpha: 0.12),
+            ),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          b.pending > 0 ? '${_n(b.pending)} pending' : (b.used > 0 ? '${_n(b.used)} used' : 'Available'),
-          style: const TextStyle(color: Brand.inkSoft, fontSize: 11.5),
-        ),
-      ]),
+          const SizedBox(height: 4),
+          Text(
+            b.pending > 0 ? '${_n(b.pending)} pending' : (b.used > 0 ? '${_n(b.used)} used' : 'Available'),
+            style: const TextStyle(color: Brand.inkSoft, fontSize: 11.5),
+          ),
+        ],
+      ),
     );
   }
 
@@ -164,7 +191,8 @@ class _RequestCard extends ConsumerWidget {
             Text(
               '${formatLeaveDates(l)} · ${formatDays(l.days)}'
               '${l.holidaysInRange.isEmpty ? '' : ' · ${l.holidaysInRange.map((h) => h.name).join(', ')} not counted'}',
-            ),            if (l.reason != null) Text(l.reason!, style: text.bodySmall),
+            ),
+            if (l.reason != null) Text(l.reason!, style: text.bodySmall),
             const SizedBox(height: 4),
             Text(
               decided

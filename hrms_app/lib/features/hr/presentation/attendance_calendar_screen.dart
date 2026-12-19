@@ -7,8 +7,20 @@ import '../../self_service/presentation/formatting.dart';
 import '../data/hr_models.dart';
 import '../data/hr_repository.dart';
 
-const _months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
-  'November', 'December'];
+const _months = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 /// Colours per day status. Half day is drawn split (half green / half white).
 ({Color bg, Color fg, Color? border}) dayStyle(String status) => switch (status) {
@@ -35,6 +47,7 @@ class AttendanceCalendarScreen extends ConsumerStatefulWidget {
 
 class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScreen> {
   late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime? _picked;
 
   String get _key => '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
 
@@ -48,7 +61,11 @@ class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScr
       appBar: AppBar(
         title: const Text('My attendance'),
         actions: [
-          IconButton(tooltip: 'Punch list', icon: const Icon(Icons.list_alt), onPressed: () => context.push('/history')),
+          IconButton(
+            tooltip: 'Punch list',
+            icon: const Icon(Icons.list_alt),
+            onPressed: () => context.push('/history'),
+          ),
         ],
       ),
       body: RefreshIndicator(
@@ -56,14 +73,19 @@ class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScr
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Row(children: [
-              IconButton(onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left)),
-              Expanded(
-                child: Text('${_months[_month.month - 1]} ${_month.year}',
-                    textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-              ),
-              IconButton(onPressed: isCurrent ? null : () => _go(1), icon: const Icon(Icons.chevron_right)),
-            ]),
+            Row(
+              children: [
+                IconButton(onPressed: () => _go(-1), icon: const Icon(Icons.chevron_left)),
+                Expanded(
+                  child: Text(
+                    '${_months[_month.month - 1]} ${_month.year}',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                IconButton(onPressed: isCurrent ? null : () => _go(1), icon: const Icon(Icons.chevron_right)),
+              ],
+            ),
             const SizedBox(height: 8),
             switch (cal) {
               AsyncData(:final value) => _content(context, value),
@@ -71,7 +93,10 @@ class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScr
                 padding: const EdgeInsets.all(32),
                 child: Center(child: Text('$error')),
               ),
-              _ => const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator())),
+              _ => const Padding(
+                padding: EdgeInsets.all(48),
+                child: Center(child: CircularProgressIndicator()),
+              ),
             },
           ],
         ),
@@ -83,9 +108,14 @@ class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScr
     final lead = (DateTime(_month.year, _month.month, 1).weekday + 6) % 7; // Monday first
     final cells = <Widget>[
       for (final d in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
-        Center(child: Text(d, style: const TextStyle(fontWeight: FontWeight.w600, color: Brand.inkSoft))),
+        Center(
+          child: Text(
+            d,
+            style: const TextStyle(fontWeight: FontWeight.w600, color: Brand.inkSoft),
+          ),
+        ),
       for (var i = 0; i < lead; i++) const SizedBox.shrink(),
-      for (final d in c.days) _DayCell(d, onTap: () => _showDay(context, d)),
+      for (final d in c.days) _DayCell(d, selected: _picked == d.date, onTap: () => _showDay(context, d)),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,15 +139,18 @@ class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScr
         const SizedBox(height: 8),
         const _Legend(),
         const SizedBox(height: 8),
-        Text('Shift: ${c.shiftName}. Full day = complete your shift hours (even if you came late); '
-            'half day = at least half of them. Tap a day for punches or to regularize.',
-            style: Theme.of(context).textTheme.bodySmall),
+        Text(
+          'Shift: ${c.shiftName}. Full day = complete your shift hours (even if you came late); '
+          'half day = at least half of them. Tap a day for punches or to regularize.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
     );
   }
 
   void _showDay(BuildContext context, CalendarDay d) {
     if (d.status == 'upcoming') return;
+    setState(() => _picked = d.date);
     final style = dayStyle(d.status);
     showModalBottomSheet<void>(
       context: context,
@@ -129,34 +162,46 @@ class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScr
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Expanded(child: Text(formatDay(d.date), style: Theme.of(ctx).textTheme.titleLarge)),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: d.status == 'half_day' ? Brand.goldTint : style.bg,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(d.label.isEmpty ? d.status : d.label,
+              Row(
+                children: [
+                  Expanded(child: Text(formatDay(d.date), style: Theme.of(ctx).textTheme.titleLarge)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: d.status == 'half_day' ? Brand.goldTint : style.bg,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      d.label.isEmpty ? d.status : d.label,
                       style: TextStyle(
-                          color: d.status == 'half_day' ? Brand.ink : style.fg, fontWeight: FontWeight.w700, fontSize: 12)),
-                ),
-              ]),
+                        color: d.status == 'half_day' ? Brand.ink : style.fg,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 4),
               Text('${d.shiftName} · ${d.shiftTime}', style: Theme.of(ctx).textTheme.bodySmall),
               if (d.holiday != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('🎉 ${d.holiday}')),
-              if (d.leaveType != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('On ${d.leaveType} leave')),
+              if (d.leaveType != null)
+                Padding(padding: const EdgeInsets.only(top: 8), child: Text('On ${d.leaveType} leave')),
               const SizedBox(height: 12),
-              Row(children: [
-                _Fact('First IN', d.firstIn ?? '-'),
-                _Fact('Last OUT', d.lastOut ?? '-'),
-                _Fact('Worked', _mm(d.workedMinutes)),
-              ]),
+              Row(
+                children: [
+                  _Fact('First IN', d.firstIn ?? '-'),
+                  _Fact('Last OUT', d.lastOut ?? '-'),
+                  _Fact('Worked', _mm(d.workedMinutes)),
+                ],
+              ),
               if (d.lateByMinutes > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text('Late by ${d.lateByMinutes} min${d.status == 'present' ? ' - hours completed, counted as present' : ''}',
-                      style: const TextStyle(color: Color(0xFF8A3B00))),
+                  child: Text(
+                    'Late by ${d.lateByMinutes} min${d.status == 'present' ? ' - hours completed, counted as present' : ''}',
+                    style: const TextStyle(color: Color(0xFF8A3B00)),
+                  ),
                 ),
               if (d.punches.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -165,8 +210,10 @@ class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScr
                   ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(p.type == 'in' ? Icons.login : Icons.logout,
-                        color: p.type == 'in' ? Brand.success : Brand.blueDark),
+                    leading: Icon(
+                      p.type == 'in' ? Icons.login : Icons.logout,
+                      color: p.type == 'in' ? Brand.success : Brand.blueDark,
+                    ),
                     title: Text('${p.type.toUpperCase()}  ${p.time}'),
                     trailing: p.regularized ? const Chip(label: Text('regularized')) : null,
                   ),
@@ -174,8 +221,10 @@ class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScr
               if (d.lop > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text('Salary impact: ${d.lop == 0.5 ? 'half day' : '1 day'} loss of pay',
-                      style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w600)),
+                  child: Text(
+                    'Salary impact: ${d.lop == 0.5 ? 'half day' : '1 day'} loss of pay',
+                    style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w600),
+                  ),
                 ),
               if (d.regularizationPending)
                 const Padding(
@@ -205,9 +254,12 @@ class _AttendanceCalendarScreenState extends ConsumerState<AttendanceCalendarScr
 }
 
 class _DayCell extends StatelessWidget {
-  const _DayCell(this.d, {required this.onTap});
+  const _DayCell(this.d, {required this.onTap, this.selected = false});
   final CalendarDay d;
   final VoidCallback onTap;
+
+  /// The day the user tapped last: a thick dark ring + lift, on top of the status colour.
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -218,8 +270,14 @@ class _DayCell extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        transform: Matrix4.diagonal3Values(selected ? 1.08 : 1, selected ? 1.08 : 1, 1),
+        transformAlignment: Alignment.center,
         decoration: BoxDecoration(
+          boxShadow: selected
+              ? const [BoxShadow(color: Color(0x5514181F), blurRadius: 10, offset: Offset(0, 4))]
+              : null,
           color: half ? null : s.bg,
           gradient: half
               ? const LinearGradient(
@@ -231,25 +289,29 @@ class _DayCell extends StatelessWidget {
               : null,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: today ? Brand.blue : (s.border ?? Colors.transparent),
-            width: today ? 2.5 : 1.2,
+            color: selected ? Brand.ink : (today ? Brand.blue : (s.border ?? Colors.transparent)),
+            width: selected ? 3 : (today ? 2.5 : 1.2),
           ),
         ),
-        child: Stack(children: [
-          Center(
-            child: Text('${d.date.day}',
+        child: Stack(
+          children: [
+            Center(
+              child: Text(
+                '${d.date.day}',
                 style: TextStyle(
                   color: half ? Brand.ink : s.fg,
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                   shadows: half ? const [Shadow(color: Colors.white, blurRadius: 3)] : null,
-                )),
-          ),
-          if (d.lateByMinutes > 0 && d.status != 'absent')
-            const Positioned(right: 4, top: 4, child: Icon(Icons.circle, size: 7, color: Brand.gold)),
-          if (d.regularizationPending)
-            const Positioned(left: 3, bottom: 2, child: Icon(Icons.hourglass_top, size: 11, color: Brand.ink)),
-        ]),
+                ),
+              ),
+            ),
+            if (d.lateByMinutes > 0 && d.status != 'absent')
+              const Positioned(right: 4, top: 4, child: Icon(Icons.circle, size: 7, color: Brand.gold)),
+            if (d.regularizationPending)
+              const Positioned(left: 3, bottom: 2, child: Icon(Icons.hourglass_top, size: 11, color: Brand.ink)),
+          ],
+        ),
       ),
     );
   }
@@ -265,29 +327,41 @@ class _Summary extends StatelessWidget {
     Widget chip(String label, int n, Color color) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(99)),
-      child: Text('$label $n', style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
-    );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(gradient: Brand.heroGradient, borderRadius: BorderRadius.circular(Brand.radius)),
-        child: Row(children: [
-          _HeroStat('Worked', _mm(worked)),
-          _HeroStat('Paid days', '${c.summary['paid_days'] ?? 0}'.replaceAll('.0', '')),
-          _HeroStat('Loss of pay', '${c.summary['lop_days'] ?? 0}'.replaceAll('.0', ''), gold: true),
-        ]),
+      child: Text(
+        '$label $n',
+        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
       ),
-      const SizedBox(height: 10),
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        chip('Present', c.count('present'), Brand.success),
-        chip('Late', c.count('late'), const Color(0xFFB7791F)),
-        chip('Half day', c.count('half_day'), Brand.ink),
-        chip('Absent', c.count('absent'), Brand.danger),
-        if (c.count('missing_punch') > 0) chip('Missing punch', c.count('missing_punch'), const Color(0xFF8A3B00)),
-        chip('Leave', c.count('leave'), const Color(0xFF1E40AF)),
-        chip('Holiday', c.count('holiday'), const Color(0xFF6B4A00)),
-      ]),
-    ]);
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(gradient: Brand.heroGradient, borderRadius: BorderRadius.circular(Brand.radius)),
+          child: Row(
+            children: [
+              _HeroStat('Worked', _mm(worked)),
+              _HeroStat('Paid days', '${c.summary['paid_days'] ?? 0}'.replaceAll('.0', '')),
+              _HeroStat('Loss of pay', '${c.summary['lop_days'] ?? 0}'.replaceAll('.0', ''), gold: true),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            chip('Present', c.count('present'), Brand.success),
+            chip('Late', c.count('late'), const Color(0xFFB7791F)),
+            chip('Half day', c.count('half_day'), Brand.ink),
+            chip('Absent', c.count('absent'), Brand.danger),
+            if (c.count('missing_punch') > 0) chip('Missing punch', c.count('missing_punch'), const Color(0xFF8A3B00)),
+            chip('Leave', c.count('leave'), const Color(0xFF1E40AF)),
+            chip('Holiday', c.count('holiday'), const Color(0xFF6B4A00)),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -299,10 +373,15 @@ class _HeroStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: Column(children: [
-      Text(value, style: TextStyle(color: gold ? Brand.gold : Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
-      Text(label, style: const TextStyle(color: Color(0xFFAAB2C0), fontSize: 12)),
-    ]),
+    child: Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(color: gold ? Brand.gold : Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+        ),
+        Text(label, style: const TextStyle(color: Color(0xFFAAB2C0), fontSize: 12)),
+      ],
+    ),
   );
 }
 
@@ -313,10 +392,13 @@ class _Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
-      Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-    ]),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+      ],
+    ),
   );
 }
 
@@ -328,41 +410,52 @@ class _Legend extends StatelessWidget {
     Widget item(String label, String status) {
       final s = dayStyle(status);
       final half = status == 'half_day';
-      return Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 14,
-          height: 14,
-          decoration: BoxDecoration(
-            color: half ? null : s.bg,
-            gradient: half
-                ? const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Brand.success, Brand.success, Colors.white, Colors.white],
-                    stops: [0, 0.5, 0.5, 1])
-                : null,
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: s.border ?? Colors.transparent),
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              color: half ? null : s.bg,
+              gradient: half
+                  ? const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Brand.success, Brand.success, Colors.white, Colors.white],
+                      stops: [0, 0.5, 0.5, 1],
+                    )
+                  : null,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: s.border ?? Colors.transparent),
+            ),
           ),
-        ),
-        const SizedBox(width: 4),
-        Text(label, style: const TextStyle(fontSize: 12)),
-      ]);
+          const SizedBox(width: 4),
+          Text(label, style: const TextStyle(fontSize: 12)),
+        ],
+      );
     }
 
-    return Wrap(spacing: 12, runSpacing: 6, children: [
-      item('Present', 'present'),
-      item('Half day', 'half_day'),
-      item('Absent', 'absent'),
-      item('Missing punch', 'missing_punch'),
-      item('Leave', 'leave'),
-      item('Holiday', 'holiday'),
-      item('Weekly off', 'weekly_off'),
-      const Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.circle, size: 8, color: Brand.gold),
-        SizedBox(width: 4),
-        Text('Late', style: TextStyle(fontSize: 12)),
-      ]),
-    ]);
+    return Wrap(
+      spacing: 12,
+      runSpacing: 6,
+      children: [
+        item('Present', 'present'),
+        item('Half day', 'half_day'),
+        item('Absent', 'absent'),
+        item('Missing punch', 'missing_punch'),
+        item('Leave', 'leave'),
+        item('Holiday', 'holiday'),
+        item('Weekly off', 'weekly_off'),
+        const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.circle, size: 8, color: Brand.gold),
+            SizedBox(width: 4),
+            Text('Late', style: TextStyle(fontSize: 12)),
+          ],
+        ),
+      ],
+    );
   }
 }

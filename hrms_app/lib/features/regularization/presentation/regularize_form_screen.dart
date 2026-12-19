@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../shared/widgets/select_tile.dart';
 import '../../leave/data/leave_repository.dart';
 import '../../self_service/presentation/formatting.dart';
 
@@ -48,7 +50,9 @@ class _RegularizeFormScreenState extends ConsumerState<RegularizeFormScreen> {
       _error = null;
     });
     try {
-      await ref.read(leaveRepositoryProvider).applyRegularization(
+      await ref
+          .read(leaveRepositoryProvider)
+          .applyRegularization(
             date: _date,
             kind: _kind,
             inTime: _needIn ? _hhmm(_in) : null,
@@ -66,19 +70,30 @@ class _RegularizeFormScreenState extends ConsumerState<RegularizeFormScreen> {
   }
 
   Widget _timeTile(String label, TimeOfDay value, ValueChanged<TimeOfDay> onPick) => Expanded(
-        child: OutlinedButton(
-          onPressed: () async {
-            final t = await showTimePicker(context: context, initialTime: value, helpText: label);
-            if (t != null) onPick(t);
-          },
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(60)),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(label, style: Theme.of(context).textTheme.bodySmall),
-            Text(formatTime(DateTime(2000, 1, 1, value.hour, value.minute)),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          ]),
-        ),
-      );
+    child: OutlinedButton(
+      onPressed: () async {
+        final t = await showTimePicker(context: context, initialTime: value, helpText: label);
+        if (t != null) onPick(t);
+      },
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(60),
+        backgroundColor: Brand.blueTint,
+        foregroundColor: Brand.blueDark,
+        side: const BorderSide(color: Brand.blue, width: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            formatTime(DateTime(2000, 1, 1, value.hour, value.minute)),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -92,15 +107,13 @@ class _RegularizeFormScreenState extends ConsumerState<RegularizeFormScreen> {
           Text('What happened?', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           for (final e in _kinds.entries)
-            Card(
-              child: RadioListTile<String>(
-                value: e.key,
-                // ignore: deprecated_member_use
-                groupValue: _kind,
-                // ignore: deprecated_member_use
-                onChanged: (v) => setState(() => _kind = v!),
-                secondary: Icon(e.value.$2),
-                title: Text(e.value.$1),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: SelectTile(
+                selected: _kind == e.key,
+                icon: e.value.$2,
+                title: e.value.$1,
+                onTap: () => setState(() => _kind = e.key),
               ),
             ),
           const SizedBox(height: 12),
@@ -116,15 +129,22 @@ class _RegularizeFormScreenState extends ConsumerState<RegularizeFormScreen> {
               if (d != null) setState(() => _date = d);
             },
             icon: const Icon(Icons.calendar_today),
-            label: Text(formatDay(_date)),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            label: Text(formatDay(_date), style: const TextStyle(fontWeight: FontWeight.w700)),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              backgroundColor: Brand.blueTint,
+              foregroundColor: Brand.blueDark,
+              side: const BorderSide(color: Brand.blue, width: 2),
+            ),
           ),
           const SizedBox(height: 12),
-          Row(children: [
-            if (_needIn) _timeTile('Actual IN time', _in, (t) => setState(() => _in = t)),
-            if (_needIn && _needOut) const SizedBox(width: 12),
-            if (_needOut) _timeTile('Actual OUT time', _out, (t) => setState(() => _out = t)),
-          ]),
+          Row(
+            children: [
+              if (_needIn) _timeTile('Actual IN time', _in, (t) => setState(() => _in = t)),
+              if (_needIn && _needOut) const SizedBox(width: 12),
+              if (_needOut) _timeTile('Actual OUT time', _out, (t) => setState(() => _out = t)),
+            ],
+          ),
           const SizedBox(height: 16),
           TextField(
             controller: _reason,

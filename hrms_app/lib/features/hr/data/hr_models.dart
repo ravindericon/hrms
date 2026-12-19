@@ -217,7 +217,8 @@ class Payslip {
         MoneyLine((e as Map)['name'] as String, (e['amount'] as num).toDouble(), (e['full'] as num?)?.toDouble()),
     ],
     deductions: [
-      for (final e in (j['deductions'] as List)) MoneyLine((e as Map)['name'] as String, (e['amount'] as num).toDouble()),
+      for (final e in (j['deductions'] as List))
+        MoneyLine((e as Map)['name'] as String, (e['amount'] as num).toDouble()),
     ],
     gross: (j['gross_earnings'] as num).toDouble(),
     totalDeductions: (j['total_deductions'] as num).toDouble(),

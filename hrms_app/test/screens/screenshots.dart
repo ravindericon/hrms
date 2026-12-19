@@ -29,6 +29,7 @@ import 'package:hrms_app/features/social/presentation/staff_shell.dart';
 import 'package:hrms_app/features/onboarding/presentation/pending_approval_screen.dart';
 import 'package:hrms_app/features/onboarding/presentation/register_screen.dart';
 import 'package:hrms_app/features/kyc/presentation/kyc_screens.dart';
+import 'package:hrms_app/features/regularization/presentation/regularize_form_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/sync_engine_test.dart' show MemoryOutboxStore;
@@ -98,6 +99,8 @@ void main() {
     'hr_home': StaffShell(me: me),
     'kyc_list': const NewJoinersScreen(),
     'kyc_detail': const JoinerDetailScreen(id: 'j1'),
+    'select_leave': const ApplyLeaveScreen(),
+    'select_regularize': RegularizeFormScreen(initialDate: DateTime(2026, 12, 15), initialKind: 'missed_out'),
   };
 
   for (final e in screens.entries) {
@@ -118,6 +121,12 @@ void main() {
       ));
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 200));
+      }
+      if (e.key == 'select_leave') {
+        await tester.tap(find.text('Casual'));
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
       if (e.key == 'register_2' || e.key == 'register_3') {
         final fields = find.byType(TextFormField);
@@ -140,6 +149,7 @@ void main() {
         } else {
           await tester.tap(find.text('Head Office - Noida'));
           await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
         }
       }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('out/${e.key}.png'));

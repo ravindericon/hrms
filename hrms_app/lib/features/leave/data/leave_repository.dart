@@ -65,14 +65,12 @@ class LeaveRepository {
     String? inTime,
     String? outTime,
     required String reason,
-  }) async =>
-      RegRequest.fromJson(await _api.post('/me/regularizations', body: {
-        'date': _d(date),
-        'kind': kind,
-        'in_time': inTime,
-        'out_time': outTime,
-        'reason': reason.trim(),
-      }) as Map<String, dynamic>);
+  }) async => RegRequest.fromJson(
+    await _api.post(
+      '/me/regularizations',
+      body: {'date': _d(date), 'kind': kind, 'in_time': inTime, 'out_time': outTime, 'reason': reason.trim()},
+    ) as Map<String, dynamic>,
+  );
 
   Future<void> cancelRegularization(String id) => _api.post('/me/regularizations/$id/cancel');
 
@@ -82,8 +80,10 @@ class LeaveRepository {
     return j.map((e) => RegRequest.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<void> decideRegularization(String id, {required bool approve, String? note}) => _api
-      .post('/team/regularizations/$id/decide', body: {'status': approve ? 'approved' : 'rejected', 'reason': note});
+  Future<void> decideRegularization(String id, {required bool approve, String? note}) => _api.post(
+    '/team/regularizations/$id/decide',
+    body: {'status': approve ? 'approved' : 'rejected', 'reason': note},
+  );
 }
 
 final leaveRepositoryProvider = Provider<LeaveRepository>(LeaveRepository.new);

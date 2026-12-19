@@ -51,7 +51,9 @@ class FeedPost {
     body: (j['body'] as String?) ?? '',
     createdAt: DateTime.parse(j['created_at'] as String).toLocal(),
     pinned: (j['pinned'] as bool?) ?? false,
-    reactions: {for (final e in ((j['reactions'] as Map?) ?? const {}).entries) e.key as String: (e.value as num).toInt()},
+    reactions: {
+      for (final e in ((j['reactions'] as Map?) ?? const {}).entries) e.key as String: (e.value as num).toInt(),
+    },
     commentCount: (j['comment_count'] as num? ?? 0).toInt(),
     staff: j['staff'] == null ? null : PersonCard.fromJson(j['staff'] as Map<String, dynamic>),
     author: j['author'] as String?,
@@ -110,7 +112,14 @@ class UpcomingEvent {
 }
 
 class FeedComment {
-  const FeedComment({required this.id, required this.name, required this.text, required this.createdAt, required this.mine, this.designation});
+  const FeedComment({
+    required this.id,
+    required this.name,
+    required this.text,
+    required this.createdAt,
+    required this.mine,
+    this.designation,
+  });
 
   factory FeedComment.fromJson(Map<String, dynamic> j) => FeedComment(
     id: j['id'] as String,

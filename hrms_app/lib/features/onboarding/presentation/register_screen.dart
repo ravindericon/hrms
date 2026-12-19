@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../shared/widgets/select_tile.dart';
 import '../../../core/face/face_capture_screen.dart';
 import '../../../core/network/api_exception.dart';
 import '../../auth/application/auth_controller.dart';
@@ -424,47 +425,12 @@ class _BranchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: selected ? Brand.blueTint : Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? Brand.blue : Brand.border, width: selected ? 2 : 1),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: selected ? Brand.blue : Brand.bgSoft,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.location_city_rounded, color: selected ? Colors.white : Brand.inkSoft),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(branch.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    Text(branch.code, style: const TextStyle(color: Brand.muted, fontSize: 12)),
-                  ],
-                ),
-              ),
-              Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? Brand.blue : Brand.muted,
-              ),
-            ],
-          ),
-        ),
-      ),
+    child: SelectTile(
+      selected: selected,
+      icon: Icons.location_city_rounded,
+      title: branch.name,
+      subtitle: branch.code,
+      onTap: onTap,
     ),
   );
 }

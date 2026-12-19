@@ -343,7 +343,9 @@ class _PostCardState extends ConsumerState<_PostCard> {
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: Material(
-                      color: p.myReaction == e.key ? Brand.blueTint : Brand.bgSoft,
+                      color: p.myReaction == e.key ? Brand.blue : Brand.bgSoft,
+                      elevation: p.myReaction == e.key ? 3 : 0,
+                      shadowColor: Brand.blue.withValues(alpha: 0.4),
                       shape: StadiumBorder(
                         side: BorderSide(color: p.myReaction == e.key ? Brand.blue : Colors.transparent, width: 1.2),
                       ),
@@ -363,7 +365,7 @@ class _PostCardState extends ConsumerState<_PostCard> {
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13,
-                                    color: p.myReaction == e.key ? Brand.blueDark : Brand.inkSoft,
+                                    color: p.myReaction == e.key ? Colors.white : Brand.inkSoft,
                                   ),
                                 ),
                               ],

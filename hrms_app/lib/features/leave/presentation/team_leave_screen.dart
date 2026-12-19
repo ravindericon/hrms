@@ -23,6 +23,7 @@ class TeamLeaveScreen extends ConsumerWidget {
         appBar: AppBar(
           title: const Text('Team approvals'),
           bottom: TabBar(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             tabs: [
               Tab(text: 'Leave${count(s?.pendingLeave ?? 0)}'),
               Tab(text: 'Regularization${count(s?.pendingRegularization ?? 0)}'),
@@ -52,11 +53,13 @@ Widget _approvalList<T>({
           if (p.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
-              child: Column(children: [
-                Icon(Icons.task_alt, size: 56, color: Colors.grey),
-                SizedBox(height: 8),
-                Text('Nothing waiting for you'),
-              ]),
+              child: Column(
+                children: [
+                  Icon(Icons.task_alt, size: 56, color: Colors.grey),
+                  SizedBox(height: 8),
+                  Text('Nothing waiting for you'),
+                ],
+              ),
             ),
           for (final x in p) card(x),
           if ((decided.value ?? const []).isNotEmpty) ...[
@@ -166,9 +169,13 @@ class _TeamRegCardState extends ConsumerState<_TeamRegCard> {
         ..invalidate(teamRegularizationsProvider(false))
         ..invalidate(teamSummaryProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(approve ? '${widget.r.staffName}: punch added to attendance' : '${widget.r.staffName}: rejected'),
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              approve ? '${widget.r.staffName}: punch added to attendance' : '${widget.r.staffName}: rejected',
+            ),
+          ),
+        );
       }
     } on ApiException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
@@ -188,17 +195,22 @@ class _TeamRegCardState extends ConsumerState<_TeamRegCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              CircleAvatar(radius: 18, child: Text(r.staffName.isEmpty ? '?' : r.staffName[0])),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(r.staffName, style: text.titleSmall),
-                  Text(r.employeeCode, style: text.bodySmall),
-                ]),
-              ),
-              LeaveStatusChip(r.status),
-            ]),
+            Row(
+              children: [
+                CircleAvatar(radius: 18, child: Text(r.staffName.isEmpty ? '?' : r.staffName[0])),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(r.staffName, style: text.titleSmall),
+                      Text(r.employeeCode, style: text.bodySmall),
+                    ],
+                  ),
+                ),
+                LeaveStatusChip(r.status),
+              ],
+            ),
             const SizedBox(height: 10),
             Text(r.kindLabel, style: text.titleMedium),
             Text('${formatDay(r.date)} · ${r.times}'),
@@ -211,23 +223,25 @@ class _TeamRegCardState extends ConsumerState<_TeamRegCard> {
                 style: text.bodySmall,
               ),
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _decide(false),
-                    icon: Icon(Icons.close, color: scheme.error),
-                    label: Text('Reject', style: TextStyle(color: scheme.error)),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _decide(false),
+                      icon: Icon(Icons.close, color: scheme.error),
+                      label: Text('Reject', style: TextStyle(color: scheme.error)),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: _busy ? null : () => _decide(true),
-                    icon: const Icon(Icons.check),
-                    label: const Text('Approve'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _busy ? null : () => _decide(true),
+                      icon: const Icon(Icons.check),
+                      label: const Text('Approve'),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
             ] else
               Text(
                 [

@@ -12,7 +12,9 @@ class SocialRepository {
     final j = await _api.get('/feed', query: {'limit': 15, 'before': before}) as Map<String, dynamic>;
     return (
       posts: [for (final p in (j['items'] as List)) FeedPost.fromJson(p as Map<String, dynamic>)],
-      upcoming: [for (final u in (j['upcoming'] as List? ?? const [])) UpcomingEvent.fromJson(u as Map<String, dynamic>)],
+      upcoming: [
+        for (final u in (j['upcoming'] as List? ?? const [])) UpcomingEvent.fromJson(u as Map<String, dynamic>),
+      ],
       nextBefore: j['next_before'] as String?,
     );
   }
@@ -42,7 +44,8 @@ class SocialRepository {
     );
   }
 
-  Future<Profile> profile(String id) async => Profile.fromJson(await _api.get('/directory/$id') as Map<String, dynamic>);
+  Future<Profile> profile(String id) async =>
+      Profile.fromJson(await _api.get('/directory/$id') as Map<String, dynamic>);
 }
 
 final socialRepositoryProvider = Provider<SocialRepository>(SocialRepository.new);

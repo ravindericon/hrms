@@ -42,15 +42,17 @@ class HrRepository {
       'webp' => 'image/webp',
       _ => 'image/jpeg',
     };
-    await _api.postMultipart('/me/documents',
-        fields: {
-          'doc_type': type,
-          if (number != null && number.trim().isNotEmpty) 'doc_number': number.trim(),
-          if (details.isNotEmpty) 'details': jsonEncode(details),
-        },
-        fileBytes: bytes,
-        fileName: fileName,
-        contentType: bytes == null ? null : ct);
+    await _api.postMultipart(
+      '/me/documents',
+      fields: {
+        'doc_type': type,
+        if (number != null && number.trim().isNotEmpty) 'doc_number': number.trim(),
+        if (details.isNotEmpty) 'details': jsonEncode(details),
+      },
+      fileBytes: bytes,
+      fileName: fileName,
+      contentType: bytes == null ? null : ct,
+    );
   }
 
   Future<void> deleteDocument(String id) => _api.delete('/me/documents/$id');
@@ -77,9 +79,7 @@ final myCalendarProvider = FutureProvider.autoDispose.family<MonthCalendar, Stri
   (ref, month) => ref.read(hrRepositoryProvider).calendar(month),
 );
 
-final myDocumentsProvider = FutureProvider.autoDispose(
-  (ref) => ref.read(hrRepositoryProvider).documents(),
-);
+final myDocumentsProvider = FutureProvider.autoDispose((ref) => ref.read(hrRepositoryProvider).documents());
 
 /// Kept alive for the home banner ("verify your payslip").
 final myPayslipsProvider = FutureProvider<MyPayslips?>((ref) async {

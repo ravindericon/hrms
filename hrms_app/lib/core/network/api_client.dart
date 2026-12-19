@@ -71,7 +71,13 @@ class ApiClient {
       if (fileBytes != null)
         'file': MultipartFile.fromBytes(fileBytes, filename: fileName ?? 'file', contentType: _media(contentType)),
     });
-    return _send(() => _dio.post<dynamic>(path, data: form, options: Options(contentType: 'multipart/form-data')));
+    return _send(
+      () => _dio.post<dynamic>(
+        path,
+        data: form,
+        options: Options(contentType: 'multipart/form-data'),
+      ),
+    );
   }
 
   /// Raw bytes (PDF payslip, uploaded document).
