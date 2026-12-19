@@ -1,8 +1,8 @@
-"""Generates the app icon + splash assets (Android, iOS) from code, with the Empvanta mark from empvanta.com (favicon.svg).
+"""Generates the app icon + splash assets (Android, iOS) from code, with the Empvanta tick mark in the empvanta.com colours.
 
     ../backend/.venv/bin/python tool/brand_assets.py      (needs Pillow)
 
-The mark: rounded ink tile, gold "H", blue dot - the website favicon, drawn as vectors so every size is sharp. On the
+The mark: rounded ink tile, gold tick, blue dot (website colours), drawn as vectors so every size is sharp. On the
 ink splash the tile is lifted a shade with a faint outline.
 Re-run after changing the colours or the mark; it overwrites the generated PNGs only.
 """
@@ -18,24 +18,27 @@ FONTS = ROOT / "assets/fonts"
 
 INK = (20, 24, 31)           # #14181F  website --ink (tile, splash background)
 INK_RAISED = (35, 43, 56)    # #232B38  tile drawn on an ink background
-GOLD = (247, 180, 24)        # #F7B418  website --gold (the "H")
+GOLD = (247, 180, 24)        # #F7B418  website --gold (the tick)
 BLUE = (0, 153, 230)         # #0099E6  website --blue (the dot, "HRMS")
 WHITE = (255, 255, 255)
 MUTED = (170, 178, 192)      # #AAB2C0
 SS = 4                       # supersampling
 
-# the website favicon (viewBox 64): rounded tile rx 14, gold "H" (three bars), blue dot
-TILE_RADIUS = 14 / 64
-H_BARS = [(16, 18, 22.5, 46), (33, 18, 39.5, 46), (22.5, 29.2, 33, 34.8)]  # x0, y0, x1, y1
-DOT = (46, 22, 4.5)
+# the tick mark in tile units (0..1), coloured with the website palette
+TILE_RADIUS = 0.22
+CHECK = [(0.22, 0.51), (0.42, 0.72), (0.78, 0.31)]
+CHECK_W = 0.12
+DOT = (0.44, 0.35, 0.088)    # centre x, centre y, radius
 
 
-def _mark(d: ImageDraw.ImageDraw, ox: float, oy: float, t: float, h=GOLD, dot=BLUE) -> None:
-    """Gold H + blue dot for a tile of side `t` whose top-left is (ox, oy)."""
-    u = t / 64
-    for x0, y0, x1, y1 in H_BARS:
-        d.rectangle([ox + x0 * u, oy + y0 * u, ox + x1 * u, oy + y1 * u], fill=h + (255,))
-    cx, cy, r = ox + DOT[0] * u, oy + DOT[1] * u, DOT[2] * u
+def _mark(d: ImageDraw.ImageDraw, ox: float, oy: float, t: float, tick=GOLD, dot=BLUE) -> None:
+    """Gold tick + blue dot for a tile of side `t` whose top-left is (ox, oy)."""
+    pts = [(ox + x * t, oy + y * t) for x, y in CHECK]
+    w = CHECK_W * t
+    d.line(pts, fill=tick + (255,), width=round(w), joint="curve")
+    for x, y in (pts[0], pts[-1]):  # round caps
+        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=tick + (255,))
+    cx, cy, r = ox + DOT[0] * t, oy + DOT[1] * t, DOT[2] * t
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot + (255,))
 
 
