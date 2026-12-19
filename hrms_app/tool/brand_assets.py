@@ -1,9 +1,9 @@
-"""Generates the app icon + splash assets (Android, iOS) from code, with the EMPvanta brand mark.
+"""Generates the app icon + splash assets (Android, iOS) from code, with the Empvanta mark from empvanta.com (favicon.svg).
 
     ../backend/.venv/bin/python tool/brand_assets.py      (needs Pillow)
 
-The mark: a rounded navy tile with a green check and a white dot (a person) - drawn here as vectors so every size is
-sharp. On dark backgrounds the inverse is used (white tile, green check, navy dot).
+The mark: rounded ink tile, gold "H", blue dot - the website favicon, drawn as vectors so every size is sharp. On the
+ink splash the tile is lifted a shade with a faint outline.
 Re-run after changing the colours or the mark; it overwrites the generated PNGs only.
 """
 from pathlib import Path
@@ -16,47 +16,48 @@ IOS = ROOT / "ios/Runner/Assets.xcassets"
 OUT = ROOT / "assets/branding"
 FONTS = ROOT / "assets/fonts"
 
-NAVY = (19, 35, 91)          # #13235B  brand navy (tile, splash background)
-GREEN = (14, 159, 110)       # #0E9F6E  check
-LIGHT_GREEN = (52, 211, 153)  # #34D399  "vanta" on dark backgrounds
+INK = (20, 24, 31)           # #14181F  website --ink (tile, splash background)
+INK_RAISED = (35, 43, 56)    # #232B38  tile drawn on an ink background
+GOLD = (247, 180, 24)        # #F7B418  website --gold (the "H")
+BLUE = (0, 153, 230)         # #0099E6  website --blue (the dot, "HRMS")
 WHITE = (255, 255, 255)
-MUTED = (183, 192, 222)
+MUTED = (170, 178, 192)      # #AAB2C0
 SS = 4                       # supersampling
 
-# mark geometry in tile units (0..1), measured from the brand sheet
-CHECK = [(0.22, 0.51), (0.42, 0.72), (0.78, 0.31)]
-CHECK_W = 0.12
-DOT = (0.44, 0.35, 0.088)    # centre x, centre y, radius
-TILE_RADIUS = 0.22
+# the website favicon (viewBox 64): rounded tile rx 14, gold "H" (three bars), blue dot
+TILE_RADIUS = 14 / 64
+H_BARS = [(16, 18, 22.5, 46), (33, 18, 39.5, 46), (22.5, 29.2, 33, 34.8)]  # x0, y0, x1, y1
+DOT = (46, 22, 4.5)
 
 
-def _mark(d: ImageDraw.ImageDraw, ox: float, oy: float, t: float, check, dot) -> None:
-    """Check + dot for a tile of side `t` whose top-left is (ox, oy)."""
-    pts = [(ox + x * t, oy + y * t) for x, y in CHECK]
-    w = CHECK_W * t
-    d.line(pts, fill=check, width=round(w), joint="curve")
-    for x, y in (pts[0], pts[-1]):  # round caps
-        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=check)
-    cx, cy, r = ox + DOT[0] * t, oy + DOT[1] * t, DOT[2] * t
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot)
+def _mark(d: ImageDraw.ImageDraw, ox: float, oy: float, t: float, h=GOLD, dot=BLUE) -> None:
+    """Gold H + blue dot for a tile of side `t` whose top-left is (ox, oy)."""
+    u = t / 64
+    for x0, y0, x1, y1 in H_BARS:
+        d.rectangle([ox + x0 * u, oy + y0 * u, ox + x1 * u, oy + y1 * u], fill=h + (255,))
+    cx, cy, r = ox + DOT[0] * u, oy + DOT[1] * u, DOT[2] * u
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=dot + (255,))
 
 
-def tile(size: int, variant: str = "navy", radius: float = TILE_RADIUS) -> Image.Image:
-    """The full app icon: rounded tile + mark. variant 'navy' (default) or 'white' (for dark backgrounds)."""
+def tile(size: int, variant: str = "ink", radius: float = TILE_RADIUS) -> Image.Image:
+    """The full app icon: rounded tile + mark. variant 'ink' (default) or 'raised' (for ink backgrounds)."""
     S = size * SS
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    bg, dot = (NAVY, WHITE) if variant == "navy" else (WHITE, NAVY)
-    d.rounded_rectangle([0, 0, S - 1, S - 1], radius=S * radius, fill=bg + (255,))
-    _mark(d, 0, 0, S, GREEN + (255,), dot + (255,))
+    if variant == "ink":
+        d.rounded_rectangle([0, 0, S - 1, S - 1], radius=S * radius, fill=INK + (255,))
+    else:
+        d.rounded_rectangle([0, 0, S - 1, S - 1], radius=S * radius, fill=INK_RAISED + (255,),
+                            outline=(62, 70, 84, 255), width=max(SS, round(S / 160)))
+    _mark(d, 0, 0, S)
     return img.resize((size, size), Image.LANCZOS)
 
 
 def square(size: int) -> Image.Image:
-    """Edge-to-edge navy square with the mark (iOS / Play icons; the store rounds the corners itself)."""
+    """Edge-to-edge ink square with the mark (iOS / Play icons; the store rounds the corners itself)."""
     S = size * SS
-    img = Image.new("RGBA", (S, S), NAVY + (255,))
-    _mark(ImageDraw.Draw(img), 0, 0, S, GREEN + (255,), WHITE + (255,))
+    img = Image.new("RGBA", (S, S), INK + (255,))
+    _mark(ImageDraw.Draw(img), 0, 0, S)
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -66,8 +67,10 @@ def glyph(size: int, scale: float, mono: bool = False) -> Image.Image:
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     t = S * scale
     o = (S - t) / 2
-    colour = WHITE + (255,)
-    _mark(ImageDraw.Draw(img), o, o, t, colour if mono else GREEN + (255,), colour)
+    if mono:
+        _mark(ImageDraw.Draw(img), o, o, t, WHITE, WHITE)
+    else:
+        _mark(ImageDraw.Draw(img), o, o, t)
     return img.resize((size, size), Image.LANCZOS)
 
 
@@ -76,22 +79,21 @@ def solid(size: int, colour) -> Image.Image:
 
 
 def wordmark(width: int, dark_bg: bool = True) -> Image.Image:
-    """'EMPvanta' + 'HRMS · ATTENDANCE MANAGEMENT' line, transparent background."""
-    big = ImageFont.truetype(str(FONTS / "Inter-Bold.ttf"), round(width * 0.17))
-    thin = ImageFont.truetype(str(FONTS / "Inter-Medium.ttf"), round(width * 0.17))
-    small = ImageFont.truetype(str(FONTS / "Inter-SemiBold.ttf"), round(width * 0.036))
-    h = round(width * 0.34)
+    """'Empvanta HRMS' (HRMS in blue, like the website header) + a letter-spaced tagline, transparent background."""
+    big = ImageFont.truetype(str(FONTS / "Inter-ExtraBold.ttf" if (FONTS / "Inter-ExtraBold.ttf").exists()
+                                 else FONTS / "Inter-Bold.ttf"), round(width * 0.125))
+    small = ImageFont.truetype(str(FONTS / "Inter-SemiBold.ttf"), round(width * 0.034))
+    h = round(width * 0.26)
     out = Image.new("RGBA", (width, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(out)
-    emp_w = d.textlength("EMP", font=big)
-    vanta_w = d.textlength("vanta", font=thin)
-    x = (width - emp_w - vanta_w) / 2
-    d.text((x, 0), "EMP", font=big, fill=WHITE if dark_bg else NAVY)
-    d.text((x + emp_w, 0), "vanta", font=thin, fill=LIGHT_GREEN if dark_bg else GREEN)
-    # letter-spaced caption, like the brand sheet
-    tag, gap = "HRMS · ATTENDANCE MANAGEMENT", width * 0.0065
+    a, b = "Empvanta ", "HRMS"
+    aw, bw = d.textlength(a, font=big), d.textlength(b, font=big)
+    x = (width - aw - bw) / 2
+    d.text((x, 0), a, font=big, fill=WHITE if dark_bg else INK)
+    d.text((x + aw, 0), b, font=big, fill=BLUE)
+    tag, gap = "SMART ATTENDANCE & HR MANAGEMENT", width * 0.005
     total = sum(d.textlength(ch, font=small) for ch in tag) + gap * (len(tag) - 1)
-    cx, y = (width - total) / 2, round(width * 0.25)
+    cx, y = (width - total) / 2, round(width * 0.185)
     for ch in tag:
         d.text((cx, y), ch, font=small, fill=MUTED if dark_bg else (75, 85, 99))
         cx += d.textlength(ch, font=small) + gap
@@ -99,10 +101,10 @@ def wordmark(width: int, dark_bg: bool = True) -> Image.Image:
 
 
 def splash_logo(size: int) -> Image.Image:
-    """Splash for pre-Android-12 and iOS: white tile mark + wordmark, centred on the navy window background."""
+    """Splash for pre-Android-12 and iOS: raised tile mark + wordmark, centred on the ink window background."""
     W, H = size, round(size * 1.1)
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    t = tile(round(W * 0.36), "white")
+    t = tile(round(W * 0.36), "raised")
     out.alpha_composite(t, ((W - t.width) // 2, round(H * 0.08)))
     wm = wordmark(round(W * 0.92))
     out.alpha_composite(wm, ((W - wm.width) // 2, round(H * 0.08) + t.height + round(H * 0.06)))
@@ -118,7 +120,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     save(square(1024), OUT / "icon_1024.png", rgb=True)
     save(tile(1024), OUT / "icon_rounded_1024.png")
-    save(tile(512, "white"), OUT / "mark_white_512.png")
+    save(tile(512, "raised"), OUT / "mark_raised_512.png")
     save(wordmark(1200), OUT / "wordmark_dark_bg.png")
     save(wordmark(1200, dark_bg=False), OUT / "wordmark_light_bg.png")
 
@@ -126,7 +128,7 @@ def main():
     for name, f in densities.items():
         save(tile(round(48 * f)), RES / f"mipmap-{name}/ic_launcher.png")
         a = round(108 * f)  # adaptive layers: 108dp canvas, ~66dp safe circle
-        save(solid(a, NAVY), RES / f"mipmap-{name}/ic_launcher_background.png", rgb=True)
+        save(solid(a, INK), RES / f"mipmap-{name}/ic_launcher_background.png", rgb=True)
         save(glyph(a, 0.62), RES / f"mipmap-{name}/ic_launcher_foreground.png")
         save(glyph(a, 0.62, mono=True), RES / f"mipmap-{name}/ic_launcher_monochrome.png")
         # Android 12+ splash: 288dp canvas, the system shows the inner 192dp circle on the navy background

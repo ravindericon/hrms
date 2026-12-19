@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "test/screens/out"
 OUT = ROOT / "store"
 FONTS = ROOT / "assets/fonts"
-INK, INK3, BLUE, GOLD = (19, 35, 91), (12, 24, 66), (52, 211, 153), (14, 159, 110)  # EMPvanta navy + greens
+INK, INK3, BLUE, GOLD = (20, 24, 31), (30, 38, 51), (0, 153, 230), (247, 180, 24)  # empvanta.com ink, blue, gold
 
 SCREENS = [  # (screenshot, headline, sub-line)
     ("home", "Punch in with your face", "Geo-fenced attendance with live hours worked"),
@@ -80,11 +80,11 @@ def screenshot(src: Path, title: str, sub: str) -> Image.Image:
 def feature_graphic(icon: Image.Image) -> Image.Image:
     W, H = 1024, 500
     canvas = gradient(W, H)
-    mark = Image.open(ROOT / "assets/branding/mark_white_512.png").convert("RGBA").resize((150, 150), Image.LANCZOS)
-    canvas.alpha_composite(mark, (70, 120))
+    mark = Image.open(ROOT / "assets/branding/mark_raised_512.png").convert("RGBA").resize((150, 150), Image.LANCZOS)
+    canvas.alpha_composite(mark, (64, 96))
     wm = Image.open(ROOT / "assets/branding/wordmark_dark_bg.png").convert("RGBA")
-    wm = wm.resize((520, round(wm.height * 520 / wm.width)), Image.LANCZOS)
-    canvas.alpha_composite(wm, (60, 300))
+    wm = wm.resize((560, round(wm.height * 560 / wm.width)), Image.LANCZOS)
+    canvas.alpha_composite(wm, (40, 280))
     home = SHOTS / "home.png"
     if home.exists():  # a slice of the home screen on the right
         s = Image.open(home).convert("RGB")

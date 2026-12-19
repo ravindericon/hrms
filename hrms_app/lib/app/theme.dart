@@ -12,7 +12,7 @@ class Brand {
   static const goldDark = Color(0xFFD99A0A);
   static const goldTint = Color(0xFFFEF4DC);
   static const bg = Color(0xFFFFFFFF);
-  static const bgSoft = Color(0xFFF4F6FB); // page background (cool grey-blue)
+  static const bgSoft = Color(0xFFF3F4F6); // page background (--bg-soft on the website)
   static const fieldFill = Color(0xFFF1F4F9);
 
   /// Soft elevation used for cards and floating elements.
@@ -163,7 +163,10 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Brand.radius)),
       ),
       filledButtonTheme: FilledButtonThemeData(
+        // website ".btn-primary": gold pill, ink label
         style: FilledButton.styleFrom(
+          backgroundColor: Brand.gold,
+          foregroundColor: Brand.ink,
           minimumSize: const Size.fromHeight(50),
           shape: pill,
           textStyle: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600, fontSize: 15),
@@ -185,8 +188,8 @@ class AppTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+        backgroundColor: Brand.gold,
+        foregroundColor: Brand.ink,
         shape: pill,
         elevation: 2,
       ),

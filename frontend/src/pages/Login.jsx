@@ -26,7 +26,7 @@ export default function Login() {
       <form className="card" onSubmit={submit}>
         <div className="login-brand">
           <img src="/favicon.svg" alt="" width="44" height="44" />
-          <div><span className="lb-emp">EMP</span><span className="lb-vanta">vanta</span><div className="lb-tag">HRMS · ATTENDANCE MANAGEMENT</div></div>
+          <div><span className="lb-emp">Empvanta</span> <span className="lb-hrms">HRMS</span><div className="lb-tag">SMART ATTENDANCE &amp; HR MANAGEMENT</div></div>
         </div>
         <p className="muted">Sign in to the workforce attendance dashboard.</p>
         {error && <div className="alert">{error}</div>}

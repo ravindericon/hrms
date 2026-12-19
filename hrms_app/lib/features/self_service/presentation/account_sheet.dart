@@ -79,7 +79,7 @@ Future<void> _confirmDeletion(BuildContext context, WidgetRef ref) async {
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Brand.danger, minimumSize: const Size(0, 44)),
+          style: FilledButton.styleFrom(backgroundColor: Brand.danger, foregroundColor: Colors.white, minimumSize: const Size(0, 44)),
           onPressed: () => Navigator.pop(ctx, true),
           child: const Text('Request deletion'),
         ),

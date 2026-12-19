@@ -52,8 +52,8 @@ function Layout() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <img src="/mark-white.svg" alt="" width="30" height="30" />
-          <span><b>EMP</b><span className="brand-vanta">vanta</span><small>HRMS</small></span>
+          <img src="/mark-dark.svg" alt="" width="30" height="30" />
+          <span><b>Empvanta</b> <span className="brand-hrms">HRMS</span></span>
         </div>
         <nav>
           {NAV.filter((n) => allowed(n.cap)).map((n) => (

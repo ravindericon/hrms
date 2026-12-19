@@ -130,26 +130,26 @@ class _Splash extends StatelessWidget {
   const _Splash();
 
   @override
-  // Same navy + logo as the native launch screen, so the hand-over from the OS splash is seamless.
+  // Same ink + logo as the native launch screen, so the hand-over from the OS splash is seamless.
   Widget build(BuildContext context) => const Scaffold(
-    backgroundColor: BrandLogo.navy,
+    backgroundColor: BrandLogo.ink,
     body: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           BrandMark(size: 84, onDark: true),
           SizedBox(height: 22),
-          BrandWordmark(fontSize: 36),
+          BrandWordmark(fontSize: 32),
           SizedBox(height: 8),
           Text(
-            'HRMS · ATTENDANCE MANAGEMENT',
-            style: TextStyle(color: Color(0xFFB7C0DE), fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 2.2),
+            'SMART ATTENDANCE & HR MANAGEMENT',
+            style: TextStyle(color: BrandLogo.muted, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.8),
           ),
           SizedBox(height: 36),
           SizedBox(
             width: 22,
             height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.4, color: BrandLogo.lightGreen),
+            child: CircularProgressIndicator(strokeWidth: 2.4, color: BrandLogo.gold),
           ),
         ],
       ),

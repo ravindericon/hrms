@@ -165,7 +165,7 @@ class _JoinerDetailScreenState extends ConsumerState<JoinerDetailScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Brand.danger),
+              style: FilledButton.styleFrom(backgroundColor: Brand.danger, foregroundColor: Colors.white),
               onPressed: c.text.trim().length < 5 ? null : () => Navigator.pop(ctx, c.text.trim()),
               child: Text(action),
             ),

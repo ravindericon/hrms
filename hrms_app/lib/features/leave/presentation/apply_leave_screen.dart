@@ -520,7 +520,7 @@ class _BottomBar extends StatelessWidget {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Brand.ink),
                   )
                 : const Icon(Icons.send_rounded, size: 20),
             label: Text(label),
