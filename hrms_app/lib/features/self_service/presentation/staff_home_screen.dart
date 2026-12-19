@@ -34,7 +34,6 @@ class StaffHomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
     // A new spot check pops up full screen as soon as a poll finds it.
     ref.listen(spotCheckWatcherProvider, (_, next) {
       for (final a in next.value?.pending ?? const <MyAudit>[]) {
