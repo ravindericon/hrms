@@ -155,12 +155,6 @@ class StaffHomeScreen extends ConsumerWidget {
                     const _SectionTitle('My manager'),
                     ManagerCard(manager: me.manager),
                     const SizedBox(height: 8),
-                    Center(
-                      child: Text(
-                        'Powered by face recognition · ${me.station.code}',
-                        style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
-                      ),
-                    ),
                   ],
                 ),
               ),
