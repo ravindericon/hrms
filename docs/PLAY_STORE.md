@@ -95,15 +95,17 @@ Test the release build on a phone before uploading:
 Choose **"All or some functionality is restricted"** and add instructions:
 ```
 Name: Employee login
-Username: reviewer@[yourcompany.com]
-Password: [reviewer password]
+Username: reviewer@hrms.test
+Password: Admin@123
 Instructions: Sign in with the email and password above. This is an employee attendance app for a company's staff.
 Attendance punches are normally allowed only within 200 m of the employee's office; this reviewer account is on
 approved "Outdoor duty", so punching works from anywhere. To punch: Home -> Punch IN -> allow camera and location ->
 look at the camera, close your eyes for a moment, turn your head, look straight. All other features (leave, calendar,
 payslips, documents, feed, people) work without location.
 ```
-Before submitting, create that reviewer account on the production server:
+On the demo server this account already exists: **reviewer@hrms.test** (employee Arjun Nair, EMP009) with approved
+Outdoor Duty until 17 Feb 2027 and no face registered - never use it for your own testing, or the reviewer's face
+will not match. For a production server, create the same kind of account:
 1. Add the employee and an app login (dashboard → Staff), and activate them.
 2. Give them an **approved Outdoor Duty leave** covering the next 2 months (Leave page).
 
