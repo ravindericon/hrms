@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import { CustomFieldInputs, StationSelect, showValue, stationName, useStaffFields, useStations } from "../shared";
+import { CustomFieldInputs, LoginFields, StationSelect, loginReady, showValue, stationName, useStaffFields, useStations } from "../shared";
 import { Card, ErrorNote, Field, Modal, Page, Status, Table, useAction, useLoad } from "../ui";
 
 const STATUSES = ["", "active", "pending_kyc", "blacklisted", "inactive"];
@@ -64,29 +64,38 @@ function CreateStaff({ onClose, onDone, defaultStation }) {
   const defs = useStaffFields();
   const [custom, setCustom] = useState({});
   const [f, setF] = useState({ employee_code: "", name: "", contact_number: "", station_id: defaultStation || "", vendor_id: "" });
+  const [login, setLogin] = useState({ email: "", password: "" });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async () => {
-    const ok = await run(() => api.post("/api/staff", { ...f, vendor_id: f.vendor_id || null, custom_fields: custom }), "Staff created — now enroll KYC documents and a face template");
+    const ok = await run(() => api.post("/api/staff", {
+      ...f, vendor_id: f.vendor_id || null, custom_fields: custom,
+      app_email: login.email.trim() || null, app_password: login.password || null,
+    }), login.email ? "Staff and app login created" : "Staff created");
     if (ok) { onDone(); onClose(); }
   };
   return (
-    <Modal title="Add staff member" onClose={onClose}>
+    <Modal wide title="Add staff member" onClose={onClose}>
       <div className="form-grid">
         <Field label="Employee code"><input value={f.employee_code} onChange={set("employee_code")} /></Field>
         <Field label="Name"><input value={f.name} onChange={set("name")} /></Field>
         <Field label="Contact number" hint="10–15 digits"><input value={f.contact_number} onChange={set("contact_number")} /></Field>
         <Field label="Branch"><StationSelect required value={f.station_id} onChange={(v) => setF({ ...f, station_id: v })} /></Field>
-        <Field label="Vendor">
-          <select value={f.vendor_id} onChange={set("vendor_id")}>
-            <option value="">None</option>
-            {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </select>
-        </Field>
+        {vendors.length > 0 && (
+          <Field label="Vendor">
+            <select value={f.vendor_id} onChange={set("vendor_id")}>
+              <option value="">None</option>
+              {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
+          </Field>
+        )}
         <CustomFieldInputs defs={defs} values={custom} onChange={setCustom} />
       </div>
+      <h3 style={{ margin: "14px 0 2px" }}>Mobile app login</h3>
+      <p className="muted" style={{ marginTop: 0 }}>The employee signs in to the Empvanta HRMS app with this. Leave both empty to add it later from the staff page.</p>
+      <LoginFields value={login} onChange={setLogin} />
       <div className="row end">
         <button className="btn ghost" onClick={onClose}>Cancel</button>
-        <button className="btn primary" onClick={submit} disabled={!f.employee_code || !f.name || !f.contact_number || !f.station_id}>Create</button>
+        <button className="btn primary" onClick={submit} disabled={!f.employee_code || !f.name || !f.contact_number || !f.station_id || !(loginReady(login) || (!login.email && !login.password))}>Create</button>
       </div>
     </Modal>
   );

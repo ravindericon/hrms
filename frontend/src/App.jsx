@@ -16,11 +16,12 @@ import Feed from "./pages/Feed";
 import Reports from "./pages/Reports";
 import AuditLog from "./pages/AuditLog";
 import Config from "./pages/Config";
-import Harness from "./pages/Harness";
 import AttendanceCalendar from "./pages/AttendanceCalendar";
 import Payroll from "./pages/Payroll";
 import Roster from "./pages/Roster";
 import Compliance from "./pages/Compliance";
+
+const CONFIG_CAPS = ["stations.manage", "regions.manage", "staff_fields.manage", "users.manage", "roles.manage", "settings.manage", "devices.manage", "vendors.manage", "geofence.manage"];
 
 // Navigation is driven by capabilities (role -> capability list from the server), never by role name.
 const NAV = [
@@ -41,8 +42,7 @@ const NAV = [
   { to: "/reports", label: "Reports", cap: "reports.read" },
   { to: "/compliance", label: "Compliance & Automation", cap: "reports.read" },
   { to: "/audit-log", label: "Compliance Log", cap: "auditlog.read" },
-  { to: "/config", label: "Configuration", cap: ["stations.manage", "regions.manage", "control_rooms.manage", "staff_fields.manage", "users.manage", "roles.manage", "settings.manage", "devices.manage", "vendors.manage", "geofence.manage"] },
-  // "/harness" (kiosk/device test tool) stays reachable by URL but is not in the menu
+  { to: "/config", label: "Configuration", cap: CONFIG_CAPS },
 ];
 
 function Layout() {
@@ -118,8 +118,7 @@ export default function App() {
         <Route path="compliance" element={G("reports.read", <Compliance />)} />
         <Route path="roster" element={G("shifts.read", <Roster />)} />
         <Route path="audit-log" element={G("auditlog.read", <AuditLog />)} />
-        <Route path="config" element={G(["stations.manage", "regions.manage", "control_rooms.manage", "staff_fields.manage", "users.manage", "roles.manage", "settings.manage", "devices.manage", "vendors.manage", "geofence.manage"], <Config />)} />
-        <Route path="harness" element={G("attendance.ingest", <Harness />)} />
+        <Route path="config" element={G(CONFIG_CAPS, <Config />)} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

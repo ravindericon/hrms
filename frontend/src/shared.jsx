@@ -1,5 +1,6 @@
 import { api, getToken } from "./api";
-import { useLoad } from "./ui";
+import { useState } from "react";
+import { Field, useLoad } from "./ui";
 
 export function useStations() {
   const { data } = useLoad(() => api.get("/api/stations"), []);
@@ -20,20 +21,6 @@ export function StationSelect({ value, onChange, allLabel = "All branches (in sc
 }
 
 export const stationName = (stations, id) => stations.find((s) => s.id === id)?.name || "-";
-
-// Random unit-ish embedding for the Phase-1 test harness only (real vectors come from the Phase 2 on-device model).
-export function randomEmbedding(dims = 128) {
-  return Array.from({ length: dims }, () => {
-    let u = 0, v = 0;
-    while (!u) u = Math.random();
-    while (!v) v = Math.random();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-  });
-}
-
-export function perturb(vec, noise) {
-  return vec.map((x) => x + (Math.random() - 0.5) * 2 * noise);
-}
 
 // ---- admin-configurable staff fields
 export function useStaffFields() {
@@ -72,6 +59,35 @@ export function CustomFieldInputs({ defs, values, onChange }) {
 }
 
 export const showValue = (d, v) => (v === undefined || v === null || v === "" ? "-" : v === true ? "Yes" : v === false ? "No" : String(v));
+
+// ---- employee app login
+export const loginReady = (l) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(l.email.trim()) && l.password.length >= 8;
+
+/** 10 characters without look-alikes (0/O, 1/l/I), always with a letter and a digit. */
+function randomPassword() {
+  const letters = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ", digits = "23456789";
+  const pick = (set) => set[crypto.getRandomValues(new Uint32Array(1))[0] % set.length];
+  return Array.from({ length: 10 }, (_, i) => pick(i % 3 === 2 ? digits : letters)).join("");
+}
+
+export function LoginFields({ value, onChange }) {
+  const [show, setShow] = useState(false);
+  const set = (k) => (e) => onChange({ ...value, [k]: e.target.value });
+  return (
+    <div className="form-grid">
+      <Field label="Login email"><input type="email" autoComplete="off" value={value.email} onChange={set("email")} /></Field>
+      <div>
+        <Field label="Password" hint="Minimum 8 characters. It is not shown again, so give it to the employee now.">
+          <input type={show ? "text" : "password"} autoComplete="new-password" value={value.password} onChange={set("password")} />
+        </Field>
+        <div className="row">
+          <button type="button" className="btn small" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+          <button type="button" className="btn small" onClick={() => { onChange({ ...value, password: randomPassword() }); setShow(true); }}>Suggest password</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ---- money / files
 export const inr = (v) => (v === null || v === undefined || v === "" ? "-" : `₹${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);

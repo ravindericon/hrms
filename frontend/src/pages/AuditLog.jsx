@@ -3,7 +3,7 @@ import { api } from "../api";
 import { StationSelect } from "../shared";
 import { Card, ErrorNote, Page, Table, fmt, useLoad } from "../ui";
 
-const ACTIONS = ["", "staff_blacklist", "staff_whitelist", "staff_deactivate", "face_template_delete", "face_template_enroll", "role_change", "audit_trigger", "audit_response", "audit_timeout", "geofence_change", "settings_change", "attendance_rejected", "bulk_upload", "login_failed"];
+const ACTIONS = ["", "staff_create", "staff_update", "staff_app_login_create", "staff_app_login_reset", "staff_activate", "staff_blacklist", "staff_whitelist", "staff_deactivate", "face_template_delete", "face_template_enroll", "role_change", "audit_trigger", "audit_response", "audit_timeout", "geofence_change", "settings_change", "attendance_rejected", "bulk_upload", "login_failed"];
 
 export default function AuditLog() {
   const [station, setStation] = useState("");

@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app import biometric, face_engine, settings_service, staff_fields
 from app.audit import write_log
 from app.db import get_db
-from app.models import FaceTemplate, Staff, Station, User
+from app.models import Staff, Station, User
 from app.security import create_token, hash_password
 
 router = APIRouter(prefix="/api/onboarding", tags=["self-onboarding"])
@@ -114,15 +114,6 @@ def _next_employee_code(db: Session) -> str:
     return f"EMP{(max(nums) + 1) if nums else 1:03d}"
 
 
-def _duplicate_face(db: Session, embedding, dims: int, threshold: float) -> Staff | None:
-    """Is this face already enrolled for someone else (any branch, any status)? Stops one person holding two records."""
-    probe = biometric.validate_embedding(embedding, dims)
-    for t in db.query(FaceTemplate).filter(FaceTemplate.dimensions == dims).all():
-        if float(probe @ biometric.decrypt_vector(t.template_encrypted)) >= threshold:
-            return db.get(Staff, t.staff_id)
-    return None
-
-
 @router.post("/register", status_code=201)
 def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
     _enabled(db)
@@ -139,7 +130,7 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)):
     except face_engine.FaceImageError as e:
         raise HTTPException(422, str(e))
     threshold = float(settings_service.get(db, "face_engine_match_threshold"))
-    if _duplicate_face(db, emb, face_engine.EMBEDDING_DIMS, threshold):
+    if biometric.find_duplicate(db, emb, face_engine.EMBEDDING_DIMS, threshold):
         write_log(db, f"self:{body.email}", "self_onboard_duplicate_face", "Station", st.id, st.id)
         db.commit()
         raise HTTPException(409, "This face is already registered with another employee record. Please contact HR.")

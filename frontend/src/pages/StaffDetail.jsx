@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, getToken } from "../api";
 import { useAuth } from "../auth";
-import { CustomFieldInputs, fetchFile, inr, randomEmbedding, showValue, stationName, useStaffFields, useStations } from "../shared";
+import { CustomFieldInputs, LoginFields, fetchFile, inr, loginReady, showValue, stationName, useStaffFields, useStations } from "../shared";
 import { Card, ErrorNote, Field, Loading, Modal, Page, ReasonDialog, Status, Table, fmt, useAction, useLoad } from "../ui";
 
 export default function StaffDetail() {
@@ -46,7 +46,7 @@ export default function StaffDetail() {
         </div>
         {can("face.enroll") && (
           <div className="row" style={{ marginTop: 12 }}>
-            <button className="btn" onClick={() => setDialog("enroll")}>{s.has_face_template ? "Re-enroll face" : "Enroll face"}</button>
+            <button className="btn" onClick={() => setDialog("enroll")}>{s.has_face_template ? "Replace face" : "Register face"}</button>
             {can("face.delete") && s.has_face_template && <button className="btn danger" onClick={() => setDialog("delface")}>Delete face template</button>}
           </div>
         )}
@@ -92,29 +92,62 @@ export default function StaffDetail() {
         onSubmit={(reason) => run(async () => { await api.del(`/api/staff/${id}/face`, { reason }); after(); }, "Face template deleted")} />}
       {dialog === "audit" && <ReasonDialog minLength={0} title="Trigger audit attendance" confirmLabel="Send audit request" onClose={() => setDialog(null)}
         onSubmit={(reason) => run(() => api.post("/api/audit-attendance/trigger", { staff_id: id, reason: reason || null }), "Audit request sent")} />}
-      {dialog === "enroll" && <EnrollDialog id={id} onClose={() => setDialog(null)} onDone={after} />}
+      {dialog === "enroll" && <EnrollDialog id={id} replacing={s.has_face_template} onClose={() => setDialog(null)} onDone={after} />}
     </Page>
   );
 }
 
-function EnrollDialog({ id, onClose, onDone }) {
+const MAX_PHOTO = 10 * 1024 * 1024;
+
+function EnrollDialog({ id, replacing, onClose, onDone }) {
   const run = useAction();
-  const [text, setText] = useState("");
+  const [photo, setPhoto] = useState(null); // { url, error }
+  const [busy, setBusy] = useState(false);
+  const pick = (file) => {
+    if (!file) return setPhoto(null);
+    if (file.size > MAX_PHOTO) return setPhoto({ error: "Photo is larger than 10 MB" });
+    const r = new FileReader();
+    r.onload = () => setPhoto({ url: r.result });
+    r.onerror = () => setPhoto({ error: "Could not read this file" });
+    r.readAsDataURL(file);
+  };
+  const save = async () => {
+    setBusy(true);
+    const ok = await run(() => api.put(`/api/staff/${id}/face-photo`, { image_base64: photo.url }), "Face registered");
+    setBusy(false);
+    if (ok) { onDone(); onClose(); }
+  };
   return (
-    <Modal title="Enroll face template" onClose={onClose}>
+    <Modal title={replacing ? "Replace registered face" : "Register face"} onClose={onClose}>
       <p className="muted">
-        In production the kiosk / mobile app captures a face and sends the embedding produced by its on-device model.
-        Paste a 128-value embedding as a JSON array, or generate a random one for testing.
+        Use a clear, front-facing photo of the employee alone, in good light and without sunglasses or a mask. It is used to check their
+        attendance punches. Only an encrypted face code is stored, not the photo.
       </p>
-      <Field label="Embedding (JSON array)"><textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+      <Field label="Photo" hint="JPG or PNG · max 10 MB"><input type="file" accept="image/jpeg,image/png" onChange={(e) => pick(e.target.files?.[0])} /></Field>
+      <ErrorNote error={photo?.error} />
+      {photo?.url && <img src={photo.url} alt="Selected" style={{ maxHeight: 240, maxWidth: "100%", borderRadius: 12, display: "block", margin: "8px 0" }} />}
       <div className="row end">
-        <button className="btn" onClick={() => setText(JSON.stringify(randomEmbedding()))}>Generate test embedding</button>
-        <button className="btn primary" disabled={!text} onClick={async () => {
-          let vec;
-          try { vec = JSON.parse(text); } catch { return run(async () => { throw new Error("Not valid JSON"); }); }
-          const ok = await run(() => api.put(`/api/staff/${id}/face`, { embedding: vec }), "Face template enrolled (encrypted)");
+        <button className="btn ghost" onClick={onClose}>Cancel</button>
+        <button className="btn primary" disabled={!photo?.url || busy} onClick={save}>{busy ? "Checking…" : "Register face"}</button>
+      </div>
+    </Modal>
+  );
+}
+
+function LoginDialog({ staff, onClose, onDone }) {
+  const run = useAction();
+  const [login, setLogin] = useState({ email: staff.app_login_email || "", password: "" });
+  const exists = !!staff.app_login_email;
+  return (
+    <Modal title={exists ? "Reset app password" : "Create app login"} onClose={onClose}>
+      <p className="muted">{staff.name} signs in to the Empvanta HRMS app with this email and password.{exists ? " The old password stops working." : ""}</p>
+      <LoginFields value={login} onChange={setLogin} />
+      <div className="row end">
+        <button className="btn ghost" onClick={onClose}>Cancel</button>
+        <button className="btn primary" disabled={!loginReady(login)} onClick={async () => {
+          const ok = await run(() => api.post(`/api/staff/${staff.id}/app-login`, { email: login.email.trim(), password: login.password }), exists ? "Login updated" : "App login created");
           if (ok) { onDone(); onClose(); }
-        }}>Enroll</button>
+        }}>{exists ? "Save" : "Create login"}</button>
       </div>
     </Modal>
   );
@@ -128,8 +161,9 @@ function ManagerAndLeave({ staff, onChanged }) {
   const balance = useLoad(() => (can("leave.read") ? api.get(`/api/leave/balance/${staff.id}`) : null), [staff.id]).data;
   const [mgr, setMgr] = useState(staff.manager_user_id || "");
   const dirty = (staff.manager_user_id || "") !== mgr;
+  const [loginOpen, setLoginOpen] = useState(false);
   return (
-    <Card title="Reporting manager & leave">
+    <Card title="Login, manager & leave">
       <div className="grid">
         <div>
           <span className="muted">Reporting manager (approves leave)</span>
@@ -152,8 +186,18 @@ function ManagerAndLeave({ staff, onChanged }) {
             <div>{staff.manager_name || "-"}</div>
           )}
         </div>
-        <div><span className="muted">User-app login</span><div>{staff.app_login_email || "not created"}</div></div>
+        <div>
+          <span className="muted">Mobile app login</span>
+          <div className="row">
+            <span>{staff.app_login_email || "Not created"}</span>
+            {canEdit && (!staff.app_login_role || staff.app_login_role === "staff") && (
+              <button className="btn small" onClick={() => setLoginOpen(true)}>{staff.app_login_email ? "Reset password" : "Create login"}</button>
+            )}
+          </div>
+          {staff.app_login_role && staff.app_login_role !== "staff" && <small className="muted">Dashboard user: change the password in Configuration → Users.</small>}
+        </div>
       </div>
+      {loginOpen && <LoginDialog staff={staff} onClose={() => setLoginOpen(false)} onDone={onChanged} />}
       {balance && (
         <div style={{ marginTop: 12 }}>
           <Table

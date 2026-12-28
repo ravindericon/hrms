@@ -187,11 +187,11 @@ function TeamMonth({ people, period, selected, onPick }) {
   const ids = list.map((p) => p.id).join(",");
   const team = useLoad(
     () => (list.length
-      ? Promise.all(list.map((p) => api.get(`/api/staff/${p.id}/calendar`, { month: period }).catch(() => null)))
+      ? Promise.all(list.map((p) => api.get(`/api/staff/${p.id}/calendar`, { month: period }).then((c) => ({ p, c })).catch(() => null)))
       : []),
     [ids, period],
   );
-  const rows = (team.data || []).map((c, i) => ({ p: list[i], c })).filter((r) => r.c);
+  const rows = (team.data || []).filter(Boolean); // each row carries its own person, so data and names always match
   const days = rows[0]?.c.days || [];
 
   return (

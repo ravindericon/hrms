@@ -7,6 +7,7 @@ import { Card, ErrorNote, Page, ReasonDialog, Table, useAction, useLoad } from "
 
 const SEV = { high: "bad", medium: "warn", low: "muted" };
 const JOB_LABEL = {
+  demo_data: "Demo attendance (demo company only)",
   roster: "Shift roster & nozzle allotment",
   muster: "Monthly muster roll",
   compliance: "Compliance checks",
@@ -14,6 +15,7 @@ const JOB_LABEL = {
 const jobSummary = (j) => {
   const d = j.detail || {};
   if (j.name === "roster") return `${d.branches ?? 0} branch(es), ${d.assignments ?? 0} shifts, ${d.nozzles ?? 0} nozzles${d.errors?.length ? ` · ${d.errors.join("; ")}` : ""}`;
+  if (j.name === "demo_data") return `${d.demo_punches ?? 0} demo punches added`;
   if (j.name === "muster") return d.period ? `Saved ${d.period} for ${d.rows} staff` : "-";
   if (j.name === "compliance") return `${d.raised ?? 0} raised, ${d.cleared ?? 0} cleared, ${d.open ?? 0} open`;
   return "-";

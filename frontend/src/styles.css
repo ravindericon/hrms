@@ -15,7 +15,7 @@ body { margin: 0; font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", R
 h1 { font-size: 22px; margin: 0; } h3 { margin: 0; font-size: 15px; }
 .shell { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
 .sidebar { background: var(--side); color: var(--side-ink); display: flex; flex-direction: column; padding: 16px 12px; position: sticky; top: 0; height: 100vh; }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 19px; color: #fff; padding: 4px 10px 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 18px; white-space: nowrap; color: #fff; padding: 4px 10px 16px; }
 .brand img { border-radius: 7px; flex: none; }
 .brand b { font-weight: 800; } .brand-hrms { color: var(--brand); font-weight: 800; }
 .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
@@ -57,7 +57,7 @@ tr.clickable { cursor: pointer; } tr.clickable:hover td { background: var(--mut-
 input, select, textarea { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--ink); min-width: 0; }
 textarea { width: 100%; resize: vertical; } input[type=checkbox] { padding: 0; }
 .field { display: grid; gap: 4px; margin-bottom: 10px; } .field span { font-size: 12px; font-weight: 600; color: var(--muted); } .field small { color: var(--muted); }
-.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 14px; }
+.form-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 14px; }
 .modal-back { position: fixed; inset: 0; background: rgba(10,15,25,.55); display: grid; place-items: center; z-index: 20; padding: 16px; }
 .modal { background: var(--panel); border-radius: 12px; padding: 18px; width: min(480px, 100%); max-height: 90vh; overflow: auto; }
 .modal.wide { width: min(820px, 100%); }
@@ -156,3 +156,7 @@ table.roster td { padding: 0; }
 .roster-cell:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--brand); }
 .roster-cell small { font-size: 10.5px; font-weight: 600; border: 1px solid currentColor; border-radius: 5px; padding: 0 3px; }
 .roster-leave { background: var(--warn-bg); color: var(--warn); border-radius: 5px; padding: 0 4px; font-size: 10.5px; }
+
+/* sidebar is always dark, so its button needs light text */
+.sidebar .btn.ghost { color: #fff; background: transparent; border-color: rgba(255,255,255,.35); }
+.sidebar .btn.ghost:hover:not(:disabled) { background: rgba(255,255,255,.1); border-color: #fff; }

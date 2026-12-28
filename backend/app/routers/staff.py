@@ -5,12 +5,12 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import biometric, bulk_service, settings_service, staff_fields
+from app import biometric, bulk_service, face_engine, settings_service, staff_fields
 from app.audit import write_log
 from app.db import get_db
 from app.deps import Principal, get_staff_in_scope, require, scoped_staff
@@ -32,10 +32,14 @@ def _staff(s: Staff, docs: bool = False) -> dict:
            "manager_user_id": str(s.manager_user_id) if s.manager_user_id else None,
            "manager_name": s.manager.name if s.manager_user_id and s.manager else None,
            "app_login_email": s.user.email if s.user_id and s.user else None,
+           "app_login_role": s.user.role if s.user_id and s.user else None,
            "shift_id": str(s.shift_id) if s.shift_id else None}
     if docs:
         out["documents"] = [_doc(d) for d in s.documents]
     return out
+
+
+EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
 class StaffIn(BaseModel):
@@ -46,6 +50,15 @@ class StaffIn(BaseModel):
     vendor_id: uuid.UUID | None = None
     enrolled_via: str = Field(default="web", pattern="^(web|kiosk|mobile_self_onboard|bulk_upload)$")
     custom_fields: dict = {}
+    # optional: create the employee's app login in the same step (both or neither)
+    app_email: str | None = Field(default=None, min_length=5, max_length=256, pattern=EMAIL_RE)
+    app_password: str | None = Field(default=None, min_length=8, max_length=128)
+
+    @model_validator(mode="after")
+    def _login_pair(self):
+        if bool(self.app_email) != bool(self.app_password):
+            raise ValueError("App login needs both an email and a password")
+        return self
 
 
 class StaffPatch(BaseModel):
@@ -91,7 +104,7 @@ def create_staff(body: StaffIn, db: Session = Depends(get_db), p: Principal = De
         custom = staff_fields.clean(db, body.custom_fields, require_all=True)
     except staff_fields.FieldError as e:
         raise HTTPException(422, str(e))
-    s = Staff(**body.model_dump(exclude={"custom_fields"}), custom_fields=custom, status="pending_kyc")
+    s = Staff(**body.model_dump(exclude={"custom_fields", "app_email", "app_password"}), custom_fields=custom, status="pending_kyc")
     db.add(s)
     try:
         db.flush()
@@ -99,6 +112,8 @@ def create_staff(body: StaffIn, db: Session = Depends(get_db), p: Principal = De
         db.rollback()
         raise HTTPException(409, "employee_code already exists")
     write_log(db, p.actor, "staff_create", "Staff", s.id, s.station_id, body.enrolled_via)
+    if body.app_email:  # same transaction: a taken email leaves no half-created employee behind
+        _save_app_login(db, p, s, body.app_email, body.app_password)
     db.commit()
     return _staff(s, docs=True)
 
@@ -330,6 +345,34 @@ def enroll_face(staff_id: uuid.UUID, body: EnrollIn, db: Session = Depends(get_d
     return {"staff_id": str(s.id), "enrolled": True, "version": t.version}
 
 
+class FacePhotoIn(BaseModel):
+    image_base64: str = Field(min_length=100, max_length=15_000_000)
+
+
+@router.put("/{staff_id}/face-photo")
+def enroll_face_photo(staff_id: uuid.UUID, body: FacePhotoIn, db: Session = Depends(get_db),
+                      p: Principal = Depends(require("face.enroll"))):
+    """Register (or replace) the face from a photo, with the same engine that checks the employee's app punches.
+    Only the encrypted template is stored, not the photo."""
+    s = get_staff_in_scope(db, p, staff_id)
+    if s.status == "blacklisted":
+        raise HTTPException(409, "Cannot enroll a blacklisted staff member")
+    try:
+        emb, info = face_engine.embed(body.image_base64)
+    except face_engine.FaceImageError as e:
+        raise HTTPException(422, str(e))
+    same = biometric.find_duplicate(db, emb, face_engine.EMBEDDING_DIMS,
+                                    float(settings_service.get(db, "face_engine_match_threshold")), exclude=s.id)
+    if same:
+        raise HTTPException(409, "This face is already registered with another employee record")
+    t = biometric.enroll(db, s, emb, face_engine.EMBEDDING_DIMS)
+    db.flush()
+    write_log(db, p.actor, "face_template_enroll", "FaceTemplate", s.id, s.station_id,
+              detail={"version": t.version, "via": "dashboard_photo", **info})
+    db.commit()
+    return {"staff_id": str(s.id), "enrolled": True, "version": t.version}
+
+
 @router.delete("/{staff_id}/face")
 def delete_face(staff_id: uuid.UUID, body: ReasonIn, db: Session = Depends(get_db), p: Principal = Depends(require("face.delete"))):
     s = get_staff_in_scope(db, p, staff_id)
@@ -342,26 +385,23 @@ def delete_face(staff_id: uuid.UUID, body: ReasonIn, db: Session = Depends(get_d
 
 # ---------------------------------------------------------------- user-app login (self-service)
 class AppLoginIn(BaseModel):
-    email: str = Field(min_length=5, max_length=256, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    email: str = Field(min_length=5, max_length=256, pattern=EMAIL_RE)
     password: str = Field(min_length=8, max_length=128)
 
 
-@router.post("/{staff_id}/app-login")
-def set_app_login(staff_id: uuid.UUID, body: AppLoginIn, db: Session = Depends(get_db), p: Principal = Depends(require("staff.write"))):
-    """Create (or reset the password of) the staff member's user-app login. The login gets the `staff` role and can
-    only see/act on its own Staff record via /api/me."""
+def _save_app_login(db: Session, p: Principal, s: Staff, email: str, password: str):
+    """Create the staff member's app login, or change its email/password. The caller commits."""
     from app.models import User
     from app.security import hash_password
     if p.user is None:
         raise HTTPException(403, "Dashboard login required")
-    s = get_staff_in_scope(db, p, staff_id)
-    email = body.email.strip().lower()
+    email = email.strip().lower()
     clash = db.query(User).filter(User.email == email).first()
     user = db.get(User, s.user_id) if s.user_id else None
     if clash and (user is None or clash.id != user.id):
         raise HTTPException(409, "Email already used by another login")
     if user is None:
-        user = User(email=email, name=s.name, password_hash=hash_password(body.password), role="staff",
+        user = User(email=email, name=s.name, password_hash=hash_password(password), role="staff",
                     scope_station_ids=[str(s.station_id)])
         db.add(user)
         db.flush()
@@ -370,13 +410,21 @@ def set_app_login(staff_id: uuid.UUID, body: AppLoginIn, db: Session = Depends(g
     else:
         if user.role != "staff":
             raise HTTPException(409, "Linked login is not a staff login")
-        user.email, user.password_hash, user.status = email, hash_password(body.password), "active"
+        user.email, user.password_hash, user.status = email, hash_password(password), "active"
         user.scope_station_ids = [str(s.station_id)]
         action = "staff_app_login_reset"
     write_log(db, p.actor, action, "Staff", s.id, s.station_id, detail={"email": email})
-    db.commit()
-    return {"staff_id": str(s.id), "user_id": str(user.id), "email": email}
+    return user
 
+
+@router.post("/{staff_id}/app-login")
+def set_app_login(staff_id: uuid.UUID, body: AppLoginIn, db: Session = Depends(get_db), p: Principal = Depends(require("staff.write"))):
+    """Create (or reset the password of) the staff member's user-app login. The login gets the `staff` role and can
+    only see/act on its own Staff record via /api/me."""
+    s = get_staff_in_scope(db, p, staff_id)
+    user = _save_app_login(db, p, s, body.email, body.password)
+    db.commit()
+    return {"staff_id": str(s.id), "user_id": str(user.id), "email": user.email}
 
 
 # ---------------------------------------------------------------- reporting manager

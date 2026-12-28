@@ -28,12 +28,14 @@ export function useLoad(fn, deps = [], { poll } = {}) {
   const [state, setState] = useState({ data: null, error: null, loading: true });
   const fnRef = useRef(fn);
   fnRef.current = fn;
+  const seq = useRef(0); // a slow, older response must not overwrite a newer one
   const reload = useCallback(async () => {
+    const n = ++seq.current;
     try {
       const data = await fnRef.current();
-      setState({ data, error: null, loading: false });
+      if (n === seq.current) setState({ data, error: null, loading: false });
     } catch (e) {
-      setState((s) => ({ ...s, error: e.message, loading: false }));
+      if (n === seq.current) setState((s) => ({ ...s, error: e.message, loading: false }));
     }
   }, []);
   useEffect(() => {

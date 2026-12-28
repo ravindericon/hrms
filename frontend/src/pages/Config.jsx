@@ -8,7 +8,6 @@ export default function Config() {
   const tabs = [
     can("stations.manage") || can("geofence.manage") ? ["stations", "Branches & geo-fence", StationsTab] : null,
     can("regions.manage") ? ["regions", "Regions", RegionsTab] : null,
-    // Control rooms belong to the original fuel-station hierarchy; hidden in the general HRMS (API still available).
     can("staff_fields.manage") ? ["staff-fields", "Staff fields", StaffFieldsTab] : null,
     can("vendors.manage") ? ["vendors", "Vendors", VendorsTab] : null,
     can("devices.manage") ? ["devices", "Devices", DevicesTab] : null,
@@ -32,8 +31,6 @@ function StationsTab() {
   const { can } = useAuth();
   const stations = useLoad(() => api.get("/api/stations"), []);
   const regions = useLoad(() => api.get("/api/regions"), []).data || [];
-  const controlRooms = useLoad(() => api.get("/api/control-rooms"), []).data || [];
-  const amos = useLoad(() => (can("stations.manage") ? api.get("/api/users/amos") : []), []).data || [];
   const [edit, setEdit] = useState(null);
   const regionName = (id) => regions.find((z) => z.id === id)?.name || "-";
   return (
@@ -45,12 +42,12 @@ function StationsTab() {
         { title: "Geo-fence", render: (s) => (s.geo_fence ? (s.geo_fence.type === "circle" ? `circle ${s.geo_fence.radius_m} m` : `polygon (${s.geo_fence.coordinates.length} pts)`) : <span className="badge bad">not set</span>) },
         { title: "Status", render: (s) => <Status value={s.status} /> },
       ]} />
-      {edit && <StationForm station={edit} regions={regions} controlRooms={controlRooms} amos={amos} onClose={() => setEdit(null)} onDone={stations.reload} />}
+      {edit && <StationForm station={edit} regions={regions} onClose={() => setEdit(null)} onDone={stations.reload} />}
     </Card>
   );
 }
 
-function StationForm({ station, regions, controlRooms, amos, onClose, onDone }) {
+function StationForm({ station, regions, onClose, onDone }) {
   const { can } = useAuth();
   const run = useAction();
   const isNew = !station.id;
@@ -184,13 +181,12 @@ function UsersTab() {
   const roles = useLoad(() => api.get("/api/roles"), []).data || [];
   const stations = useLoad(() => api.get("/api/stations"), []).data || [];
   const regions = useLoad(() => api.get("/api/regions"), []).data || [];
-  const controlRooms = useLoad(() => api.get("/api/control-rooms"), []).data || [];
   const vendors = useLoad(() => api.get("/api/vendors"), []).data || [];
   const [edit, setEdit] = useState(null);
   const level = roles.find((r) => r.name === edit?.role)?.scope_level;
   const toggle = (k, id) => setEdit({ ...edit, [k]: edit[k].includes(id) ? edit[k].filter((x) => x !== id) : [...edit[k], id] });
   return (
-    <Card title="Dashboard users" actions={<button className="btn small primary" onClick={() => setEdit({ email: "", name: "", password: "", role: roles[0]?.name || "", scope_station_ids: [], scope_control_room_ids: [], scope_region_ids: [], vendor_id: "", status: "active" })}>+ User</button>}>
+    <Card title="Dashboard users" actions={<button className="btn small primary" onClick={() => setEdit({ email: "", name: "", password: "", role: roles[0]?.name || "", scope_station_ids: [], scope_region_ids: [], vendor_id: "", status: "active" })}>+ User</button>}>
       <ErrorNote error={users.error} />
       <Table rows={users.data} onRow={(u) => setEdit({ ...u, password: "", vendor_id: u.vendor_id || "" })} columns={[
         { title: "Name", key: "name" }, { title: "Email", key: "email" }, { title: "Role", key: "role" }, { title: "Status", render: (u) => <Status value={u.status} /> },
@@ -205,14 +201,11 @@ function UsersTab() {
             <Field label="Status"><select value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}><option>active</option><option>disabled</option></select></Field>
           </div>
           {level === "station" && <Field label="Branches"><div className="caps">{stations.map((s) => <label key={s.id}><input type="checkbox" checked={edit.scope_station_ids.includes(s.id)} onChange={() => toggle("scope_station_ids", s.id)} />{s.name}</label>)}</div></Field>}
-          {level === "control_room" && <Field label="Control rooms"><div className="caps">{controlRooms.map((c) => <label key={c.id}><input type="checkbox" checked={(edit.scope_control_room_ids || []).includes(c.id)} onChange={() => toggle("scope_control_room_ids", c.id)} />{c.name}</label>)}</div></Field>}
-          {level === "amo" && <p className="muted">An AMO sees the branches that are mapped to them (Configuration → Branches → AMO). Optionally tick extra branches below.</p>}
-          {level === "amo" && <Field label="Extra branches (optional)"><div className="caps">{stations.map((s) => <label key={s.id}><input type="checkbox" checked={edit.scope_station_ids.includes(s.id)} onChange={() => toggle("scope_station_ids", s.id)} />{s.name}</label>)}</div></Field>}
           {level === "region" && <Field label="Regions"><div className="caps">{regions.map((z) => <label key={z.id}><input type="checkbox" checked={edit.scope_region_ids.includes(z.id)} onChange={() => toggle("scope_region_ids", z.id)} />{z.name}</label>)}</div></Field>}
           {level === "vendor" && <Field label="Vendor"><select value={edit.vendor_id} onChange={(e) => setEdit({ ...edit, vendor_id: e.target.value })}><option value="">Select…</option>{vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></Field>}
           <div className="row end">
             <button className="btn primary" onClick={async () => {
-              const body = { email: edit.email, name: edit.name, role: edit.role, status: edit.status, password: edit.password || null, scope_station_ids: level === "station" || level === "amo" ? edit.scope_station_ids : [], scope_control_room_ids: level === "control_room" ? edit.scope_control_room_ids || [] : [], scope_region_ids: level === "region" ? edit.scope_region_ids : [], vendor_id: level === "vendor" ? edit.vendor_id || null : null };
+              const body = { email: edit.email, name: edit.name, role: edit.role, status: edit.status, password: edit.password || null, scope_station_ids: level === "station" ? edit.scope_station_ids : [], scope_region_ids: level === "region" ? edit.scope_region_ids : [], vendor_id: level === "vendor" ? edit.vendor_id || null : null };
               if (await run(() => (edit.id ? api.put(`/api/users/${edit.id}`, body) : api.post("/api/users", body)), "User saved")) { users.reload(); setEdit(null); }
             }}>Save</button>
           </div>
@@ -243,7 +236,7 @@ function RolesTab() {
             <Field label="Key"><input value={edit.name} disabled={!edit.isNew} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
             <Field label="Label"><input value={edit.label} onChange={(e) => setEdit({ ...edit, label: e.target.value })} /></Field>
             <Field label="Scope level" hint="What data people with this role can see. Managers also see the branches of the people they manage.">
-              <select value={edit.scope_level} onChange={(e) => setEdit({ ...edit, scope_level: e.target.value })}>{[["station", "Assigned branches"], ["region", "Assigned regions"], ["global", "All branches"]].concat(["control_room", "amo", "vendor"].includes(edit.scope_level) ? [[edit.scope_level, edit.scope_level]] : []).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+              <select value={edit.scope_level} onChange={(e) => setEdit({ ...edit, scope_level: e.target.value })}>{[["station", "Assigned branches"], ["region", "Assigned regions"], ["global", "All branches"]].concat(edit.scope_level === "vendor" ? [["vendor", "Own vendor"]] : []).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             </Field>
             <Field label="Protected" hint="Only Super Admin can edit this role or assign it"><input type="checkbox" checked={edit.protected} onChange={(e) => setEdit({ ...edit, protected: e.target.checked })} /></Field>
           </div>
@@ -293,42 +286,6 @@ function SettingsTab() {
           </Field>
         ))}
       </div>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------- control rooms
-function ControlRoomsTab() {
-  const run = useAction();
-  const rooms = useLoad(() => api.get("/api/control-rooms"), []);
-  const regions = useLoad(() => api.get("/api/regions"), []).data || [];
-  const [edit, setEdit] = useState(null);
-  const [usersOf, setUsersOf] = useState(null);
-  return (
-    <Card title="Control rooms" actions={<button className="btn small primary" onClick={() => setEdit({ code: "", name: "", region_id: regions[0]?.id || "", status: "active" })}>+ Control room</button>}>
-      <p className="muted">Hierarchy: Region → Control room → Branch. Each branch is linked to one control room (and one AMO) from the Branches tab.</p>
-      <ErrorNote error={rooms.error} />
-      <Table rows={rooms.data} columns={[
-        { title: "Code", key: "code" }, { title: "Name", key: "name" },
-        { title: "Region", render: (c) => regions.find((r) => r.id === c.region_id)?.name || "-" },
-        { title: "Status", render: (c) => <Status value={c.status} /> },
-        { title: "", render: (c) => <span className="row"><button className="btn small" onClick={() => setUsersOf(c)}>Users / logins</button><button className="btn small ghost" onClick={() => setEdit(c)}>Edit</button></span> },
-      ]} />
-      {usersOf && <ControlRoomUsers room={usersOf} onClose={() => setUsersOf(null)} />}
-      {edit && (
-        <Modal title={edit.id ? "Edit control room" : "New control room"} onClose={() => setEdit(null)}>
-          <Field label="Code"><input value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value })} /></Field>
-          <Field label="Name"><input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
-          <Field label="Region"><select value={edit.region_id} onChange={(e) => setEdit({ ...edit, region_id: e.target.value })}>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></Field>
-          <Field label="Status"><select value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}><option>active</option><option>inactive</option></select></Field>
-          <div className="row end">
-            <button className="btn primary" disabled={!edit.code || !edit.name || !edit.region_id} onClick={async () => {
-              const body = { code: edit.code, name: edit.name, region_id: edit.region_id, status: edit.status };
-              if (await run(() => (edit.id ? api.put(`/api/control-rooms/${edit.id}`, body) : api.post("/api/control-rooms", body)), "Control room saved")) { rooms.reload(); setEdit(null); }
-            }}>Save</button>
-          </div>
-        </Modal>
-      )}
     </Card>
   );
 }
@@ -391,33 +348,6 @@ function StaffFieldsTab() {
         </Modal>
       )}
     </Card>
-  );
-}
-
-function ControlRoomUsers({ room, onClose }) {
-  const run = useAction();
-  const users = useLoad(() => api.get(`/api/control-rooms/${room.id}/users`), [room.id]);
-  const [f, setF] = useState({ name: "", email: "", password: "" });
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  return (
-    <Modal wide title={`${room.name} — users`} onClose={onClose}>
-      <p className="muted">These logins belong to this control room and see only its branches. Each control room has its own set of users.</p>
-      <ErrorNote error={users.error} />
-      <Table rows={users.data} empty="No users yet — add the first login below" columns={[
-        { title: "Name", key: "name" }, { title: "Email", key: "email" }, { title: "Role", key: "role" }, { title: "Status", render: (u) => <Status value={u.status} /> },
-      ]} />
-      <h3 style={{ marginTop: 16 }}>Add a login</h3>
-      <div className="form-grid">
-        <Field label="Name"><input value={f.name} onChange={set("name")} /></Field>
-        <Field label="Email"><input value={f.email} onChange={set("email")} /></Field>
-        <Field label="Password" hint="Minimum 8 characters"><input type="password" value={f.password} onChange={set("password")} /></Field>
-      </div>
-      <div className="row end">
-        <button className="btn primary" disabled={!f.name || !f.email || f.password.length < 8} onClick={async () => {
-          if (await run(() => api.post(`/api/control-rooms/${room.id}/users`, f), "Login created")) { setF({ name: "", email: "", password: "" }); users.reload(); }
-        }}>Create login</button>
-      </div>
-    </Modal>
   );
 }
 

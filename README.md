@@ -95,7 +95,6 @@ or **delete** it (data erased). The fields appear automatically on the staff for
 * **Rollout / support**: assign **one on-site / operational support contact per region** for the initial rollout (kiosk commissioning,
   enrolment drives, KYC clean-up). Store it on the region (*Configuration → Regions → On-site support contact*) so operators can see it.
 * **Training**: the dashboard navigation is capability-driven, so each role (Operator, AMO, Vendor, Admin) sees only its screens.
-  *Attendance Test Harness* lets trainers demo enrol → punch → reject → duplicate-retry without any device.
 
 ## Not in Phase 1 (by design)
 Native kiosk/mobile apps, on-device face-embedding model, push/FCM/APNs delivery and buzzer hardware (the outbox + API contract exist),

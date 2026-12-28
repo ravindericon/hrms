@@ -140,6 +140,8 @@ Bold text = the exact label on screen. `Code` = something you type.
 
 ## 5. Part 4 — Attendance: kiosk, mobile, offline, duplicates (8 min)
 
+> **Outdated:** the *Attendance Test Harness* page was removed from the dashboard (Dec 2026). Punch from the Empvanta HRMS app instead.
+
 **Setup:** in the **private window** log in as `operator@hrms.test` and open **Live Attendance** (it refreshes by itself). In the **normal window** log in as `superadmin@hrms.test` and open **Attendance Test Harness**.
 
 | # | Do this on the Harness page | What to say / expect on Live Attendance |

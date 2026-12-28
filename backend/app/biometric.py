@@ -104,3 +104,12 @@ def identify(db: Session, station_id: uuid.UUID, embedding, dims: int, threshold
         if s > best:
             best_id, best = r.staff_id, s
     return (best_id if best >= threshold else None), (best if best_id else 0.0)
+
+
+def find_duplicate(db: Session, embedding, dims: int, threshold: float, exclude=None) -> Staff | None:
+    """Is this face already enrolled for someone else (any branch, any status)? Stops one person holding two records."""
+    probe = validate_embedding(embedding, dims)
+    for t in db.query(FaceTemplate).filter(FaceTemplate.dimensions == dims).all():
+        if t.staff_id != exclude and float(probe @ decrypt_vector(t.template_encrypted)) >= threshold:
+            return db.get(Staff, t.staff_id)
+    return None
